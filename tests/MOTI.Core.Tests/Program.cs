@@ -77,5 +77,25 @@ Check("same or odd tags are ignored", !MOTI.Core.Updates.BuildTag.IsNewer("build
 Check("greets by time of day", Greeting.For(new DateTime(2027, 1, 1, 8, 0, 0)).StartsWith("Good morning") &&
     Greeting.For(new DateTime(2027, 1, 1, 23, 0, 0)).Contains("night owl"));
 
+var day = new DateOnly(2027, 1, 1);
+var state = new ProgressState();
+var hour = TimeSpan.FromHours(1);
+Check("an app left open earns nothing", Rewards.Tick(state, day, ActivityCategory.Productive, TimeSpan.FromHours(8), hour) == 0 && state.ProductiveSeconds == 0);
+Rewards.Tick(state, day, ActivityCategory.Productive, TimeSpan.Zero, hour);
+Check("daily goal pays once", Rewards.Tick(state, day, ActivityCategory.Productive, TimeSpan.Zero, hour) == 25 &&
+    Rewards.Tick(state, day, ActivityCategory.Productive, TimeSpan.Zero, hour) == 0);
+Check("a second day in a row adds the streak", Rewards.Tick(state, day.AddDays(1), ActivityCategory.Productive, TimeSpan.Zero, hour * 2) == 35);
+Check("third session has a bonus", Rewards.CompleteSession(state, day) == 10 && Rewards.CompleteSession(state, day) == 10 && Rewards.CompleteSession(state, day) == 25);
+var session = new FocusSession();
+session.Tick(ActivityCategory.Distracting, TimeSpan.Zero, hour);
+session.Tick(ActivityCategory.Neutral, hour, hour);
+Check("drifting or leaving does not count", session.Done == TimeSpan.Zero);
+session.Tick(ActivityCategory.Neutral, TimeSpan.FromMinutes(5), FocusSession.Length);
+Check("quiet reading does count", session.IsComplete);
+Check("kit grows into fox then many-tailed", Growth.For(1) == GrowthStage.Kit && Growth.For(3) == GrowthStage.Fox && Growth.For(5) == GrowthStage.ManyTailed);
+foreach (var stage in Enum.GetValues<GrowthStage>())
+    Check($"{stage}: every row is inside the sheet", Enum.GetValues<Mood>().All(m =>
+        SpriteAnimation.For(m, true, stage).All(f => f.Row < SpriteAnimation.Rows)));
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

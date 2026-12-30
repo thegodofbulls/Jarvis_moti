@@ -1,97 +1,76 @@
 import sys
 from PIL import Image, ImageDraw
-W=32
-OUT=(27,48,44,255)
-PAL={ # body, shade, light
- 'happy':((255,214,64),(224,168,32),(255,242,170)),
- 'focused':((244,186,44),(204,142,20),(255,226,140)),
- 'sleepy':((232,212,136),(192,170,98),(250,240,196)),
- 'sad':((200,178,92),(160,140,66),(228,214,150)),
- 'excited':((255,220,60),(228,170,28),(255,246,184)),
- 'bored':((222,200,120),(182,160,88),(244,232,184)),
-}
-def c(t): return t+(255,)
-def frame(mood,col,held=False):
-    body,shade,light=map(c,PAL[mood])
-    blink=col==3
-    bob=1 if col in (1,2) else 0
-    droop=mood in('sad','sleepy')
-    m=Image.new('L',(W,W),0); d=ImageDraw.Draw(m)
-    top=9+bob
-    if held: d.ellipse((8,8,23,27),fill=255)
-    else: d.ellipse((6,top,25,28),fill=255)
-    # ears
-    ey=top+(3 if droop else 0)
-    if not held:
-        d.polygon([(7,ey+6),(6,ey-1),(12,ey+2)],fill=255)
-        d.polygon([(24,ey+6),(25,ey-1),(19,ey+2)],fill=255)
-    else:
-        d.polygon([(9,13),(7,6),(14,9)],fill=255); d.polygon([(22,13),(24,6),(17,9)],fill=255)
-    # feet
-    if held: d.rectangle((11,27,13,29),fill=255); d.rectangle((18,27,20,29),fill=255)
-    else: d.rectangle((9,27,13,29),fill=255); d.rectangle((18,27,22,29),fill=255)
-    img=Image.new('RGBA',(W,W),(0,0,0,0)); p=img.load(); mp=m.load()
-    for y in range(W):
-        for x in range(W):
-            if mp[x,y]:
-                edge=any(not(0<=x+a<W and 0<=y+b<W) or not mp[x+a,y+b] for a,b in((1,0),(-1,0),(0,1),(0,-1)))
-                p[x,y]=OUT if edge else (shade if (y>=25 or x>=22) else body)
-    d=ImageDraw.Draw(img)
-    def px(x,y,col_): img.putpixel((x,y),col_)
-    T=8 if held else top
-    # belly and shine
-    d.ellipse((12,21,19,26),fill=light)
-    px(10,T+3,light); px(11,T+3,light); px(9,T+4,light)
-    # sprout: the part that will grow as Moti evolves
-    leaf=(120,200,90,255)
-    if droop and not held:
-        d.line((15,T,15,T-2),fill=OUT); d.line((16,T-3,18,T-3),fill=OUT)
-        d.rectangle((19,T-3,20,T-1),fill=leaf)
-    else:
-        d.line((15,T,15,T-3),fill=OUT)
-        d.rectangle((16,T-5,18,T-4),fill=leaf); px(19,T-5,leaf)
-        d.rectangle((12,T-4,14,T-3),fill=leaf)
-    ye=T+7
-    WH=(255,255,255,255)
-    def eye(x):
-        if blink or mood=='sleepy': d.line((x,ye+2,x+2,ye+2),fill=OUT)
-        elif mood=='bored':
-            d.line((x,ye+1,x+2,ye+1),fill=OUT); d.rectangle((x,ye+2,x+2,ye+3),fill=OUT)
+O=(58,34,20,255); G=(218,72,38,255); D=(170,45,28,255); C=(255,246,214,255); P=(255,140,140,255); W=(255,255,255,255)
+def outline(im):
+    a=im.getchannel('A').load(); out=im.copy()
+    for y in range(32):
+        for x in range(32):
+            if a[x,y] and any(not(0<=x+i<32 and 0<=y+j<32) or not a[x+i,y+j] for i,j in((1,0),(-1,0),(0,1),(0,-1))): out.putpixel((x,y),O)
+    return out
+def fox(mood,stage=2,col=0,held=False):
+    im=Image.new('RGBA',(32,32)); low=mood in('sad','sleepy','bored')
+    def part(f):
+        nonlocal im
+        l=Image.new('RGBA',(32,32)); f(ImageDraw.Draw(l)); im.alpha_composite(outline(l))
+    def tail(pts,tip):
+        sway={1:1,2:-1}.get(col,0)*(2 if mood=='excited' else 1)
+        move=lambda p:[(x+sway if y<27 else x,y) for x,y in p] if mood not in('bored','sad','sleepy') else [(x,y-(col==2 and x>26)) for x,y in p]
+        pts,tip=move(pts),move(tip)
+        def f(d): d.polygon(pts,fill=D); d.polygon(tip,fill=C)
+        part(f)
+    def T(base,side=1):
+        # side -1 mirrors the tail to the left
+        m=lambda p:[(x if side==1 else 31-x,y) for x,y in p]
+        tail(m(base[0]),m(base[1]))
+    UP=([(19,27),(24,23),(24,15),(27,10),(31,14),(31,24),(27,29),(20,30)],[(25,14),(27,10),(31,14),(31,17),(28,16)])
+    MID=([(19,27),(25,25),(27,19),(31,21),(30,27),(25,30),(20,30)],[(26,22),(27,19),(31,21),(30,25)])
+    FLAT=([(19,26),(26,26),(31,28),(27,31),(19,30)],[(27,26),(31,28),(27,31)])
+    DROOP=([(19,27),(25,27),(28,31),(23,31),(19,30)],[(25,29),(28,31),(23,31)])
+    shape={'excited':UP,'happy':MID,'bored':FLAT,'sad':DROOP,'sleepy':FLAT,'focused':MID}[mood]
+    if stage==3:
+        T(UP,1); T(UP,-1); T(MID,1); T(MID,-1)
+    elif mood!='sleepy': T(shape)
+    small=stage==1
+    part(lambda d:(d.ellipse((10 if small else 9,19,21 if small else 22,30),fill=G)))
+    def head(d):
+        if low: d.polygon([(7,13),(2,7),(12,9)],fill=G); d.polygon([(24,13),(29,7),(19,9)],fill=G)
         else:
-            d.rectangle((x,ye,x+2,ye+3),fill=OUT); px(x,ye,WH)
-    eye(10); eye(19)
-    if held:
-        d.rectangle((15,ye+5,16,ye+6),fill=OUT)
-    elif mood=='happy':
-        px(13,ye+4,OUT); px(18,ye+4,OUT); d.line((14,ye+5,17,ye+5),fill=OUT)
-        pink=(255,150,160,255)
-        d.line((8,ye+4,9,ye+4),fill=pink); d.line((22,ye+4,23,ye+4),fill=pink)
-    elif mood=='focused':
-        px(14,ye+4,OUT); px(17,ye+4,OUT); d.line((15,ye+5,16,ye+5),fill=OUT)
+            t=6 if small else 2
+            d.polygon([(6,13),(7,t),(13,9)],fill=G); d.polygon([(25,13),(24,t),(18,9)],fill=G)
+        d.ellipse((6,8,25,22),fill=G); d.polygon([(6,15),(3,19),(9,20)],fill=G); d.polygon([(25,15),(28,19),(22,20)],fill=G)
+    part(head)
+    d=ImageDraw.Draw(im)
+    if not low and not small: d.line((8,5,9,8),fill=O); d.line((23,5,22,8),fill=O)
+    d.polygon([(6,18),(11,17),(15,19),(16,19),(20,17),(25,18),(20,21),(11,21)],fill=C); d.ellipse((13,23,18,29),fill=C)
+    for x in(10,19):
+        if mood=='sleepy' or col==3: d.line((x,15,x+2,15),fill=O)
+        elif mood=='bored': d.line((x,14,x+2,14),fill=O); d.rectangle((x,15,x+2,16),fill=O)
+        else: d.rectangle((x,13,x+2,16),fill=O); d.point((x,13),fill=W)
+    d.line((15,18,16,18),fill=O)
+    if held: d.rectangle((15,20,16,21),fill=O)
+    elif mood=='focused': d.point([(14,20),(17,20)],fill=O); d.line((15,21,16,21),fill=O)
+    elif mood=='happy': d.point([(14,20),(17,20)],fill=O); d.line((15,21,16,21),fill=O)
     elif mood=='excited':
-        d.rectangle((13,ye+4,18,ye+5),fill=OUT); d.rectangle((15,ye+6,16,ye+6),fill=OUT); d.line((15,ye+5,16,ye+5),fill=(255,130,140,255))
-        pink=(255,140,150,255)
-        d.line((8,ye+4,9,ye+4),fill=pink); d.line((22,ye+4,23,ye+4),fill=pink)
-        sx,sy=(3,6) if col!=2 else (27,5)
-        d.line((sx,sy-2,sx,sy+2),fill=WH); d.line((sx-2,sy,sx+2,sy),fill=WH)
-    elif mood=='bored':
-        d.line((14,ye+5,17,ye+5),fill=OUT)
-    elif mood=='sleepy':
-        d.rectangle((15,ye+4,16,ye+5),fill=OUT)
-        z=(235,240,255,255); zx,zy=(24,6) if col!=2 else (25,4)
-        for a,b in((0,0),(1,0),(2,0),(3,0),(2,1),(1,2),(0,3),(1,3),(2,3),(3,3)): px(zx+a,zy+b,z)
-    else:
-        d.line((14,ye+4,17,ye+4),fill=OUT); px(13,ye+5,OUT); px(18,ye+5,OUT)
-        d.line((10,ye-1,12,ye-2),fill=OUT); d.line((19,ye-2,21,ye-1),fill=OUT)
-        if col==2: px(9,ye+4,(120,190,255,255)); px(9,ye+5,(120,190,255,255))
-    return img
-moods=['happy','focused','sleepy','sad','excited','bored']
-sheet=Image.new('RGBA',(W*4,W*12),(0,0,0,0))
-for r,mo in enumerate(moods):
-    for k in range(4):
-        sheet.paste(frame(mo,k),(k*W,r*W))
-        sheet.paste(frame(mo,k,True),(k*W,(r+6)*W))
+        d.rectangle((14,20,17,21),fill=O); d.line((15,21,16,21),fill=P); d.line((8,18,9,18),fill=P); d.line((22,18,23,18),fill=P)
+        d.line((3,2,3,6),fill=W); d.line((1,4,5,4),fill=W)
+    elif mood=='sad': d.line((14,21,17,21),fill=O); d.point([(13,22),(18,22)],fill=O); d.line((9,17,9,18),fill=(110,180,255,255))
+    else: d.line((14,20,17,20),fill=O)
+    if mood=='sleepy': d.line((26,2,29,2),fill=W); d.line((29,2,26,5),fill=W); d.line((26,5,29,5),fill=W)
+    for x in(11,18): d.rectangle((x,29,x+2,30),fill=O)
+    if mood=='sleepy' and stage!=3:
+        part(lambda d:d.polygon([(23,23),(27,27),(24,31),(10,31),(7,28),(12,26),(21,27)],fill=D))
+        part(lambda d:d.polygon([(7,28),(12,26),(12,31),(10,31)],fill=C))
+    return im
+MOODS=['happy','focused','sleepy','sad','excited','bored']  # same order as the Mood enum
+sheet=Image.new('RGBA',(32*4,32*36))
+for stage in range(3):
+    for h in range(2):
+        for m,mood in enumerate(MOODS):
+            for col in range(4):
+                im=fox(mood,stage+1,col,bool(h))
+                dy=-1 if h else (1 if col in(1,2) else 0)
+                cell=Image.new('RGBA',(32,32))
+                # breathing moves the head and body, the feet stay put
+                cell.paste(im.crop((0,0,32,29)),(0,dy)); cell.alpha_composite(im.crop((0,28,32,32)),(0,28+(dy if h else 0)))
+                sheet.paste(cell,(col*32,(stage*12+h*6+m)*32))
 sheet.save(sys.argv[1])
-if len(sys.argv)>2:
-    bg=Image.new('RGBA',sheet.size,(60,70,95,255)); bg.alpha_composite(sheet)
-    bg.resize((W*4*6,W*12*6),Image.NEAREST).save(sys.argv[2])

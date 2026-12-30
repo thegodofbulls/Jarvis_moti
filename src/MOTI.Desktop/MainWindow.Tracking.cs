@@ -14,6 +14,7 @@ public partial class MainWindow
 {
     private sealed class History
     {
+        public MOTI.Core.Experience.ProgressState Progress { get; set; } = new();
         public bool Consented { get; set; }
         public bool Muted { get; set; }
         public bool AskedAutoStart { get; set; }
@@ -24,7 +25,7 @@ public partial class MainWindow
     }
 
     private static readonly string DataFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Jarvis");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Moti");
     private static readonly string HistoryFile = Path.Combine(DataFolder, "history.json");
     private static readonly string RulesFile = Path.Combine(DataFolder, "rules.txt");
 
@@ -58,11 +59,11 @@ public partial class MainWindow
         if (!_history.Consented)
         {
             var answer = MessageBox.Show(
-                "To react to your day, Jarvis reads which program is in front, its window title " +
+                "To react to your day, Moti reads which program is in front, its window title " +
                 "(to tell websites apart) and how long you have been idle.\n\n" +
                 "Titles are never saved. No keystrokes or screenshots. Everything stays on this PC.\n\n" +
                 "Start tracking?",
-                "Jarvis", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                "Moti", MessageBoxButton.YesNo, MessageBoxImage.Question);
             _history.Consented = answer == MessageBoxResult.Yes;
             SetPaused(!_history.Consented);
         }
@@ -72,6 +73,7 @@ public partial class MainWindow
         _trackingTimer.Tick += (_, _) => Track();
         _clock.Start();
         _trackingTimer.Start();
+        RefreshStage();
         Track();
 
         RemoveOldVersion();
@@ -112,6 +114,7 @@ public partial class MainWindow
             apps[sample.ProcessName] = apps.GetValueOrDefault(sample.ProcessName) + elapsed.TotalSeconds;
         }
 
+        mood = UpdateProgress(category, sample.IdleTime, elapsed, mood);
         ShowMood(mood);
         ShowTracking($"Tracking: on\n{sample.ProcessName} ({category.ToString().ToLowerInvariant()})\n" +
                      $"Happiness: {_engine.Happiness}/100", true);
@@ -169,7 +172,7 @@ public partial class MainWindow
 
     private void DeleteHistory_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show("Delete all saved activity history?", "Jarvis",
+        if (MessageBox.Show("Delete all saved activity history?", "Moti",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _history.Seconds.Clear();
         _engine = new HappinessEngine();

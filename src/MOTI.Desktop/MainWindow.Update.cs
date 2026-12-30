@@ -28,7 +28,7 @@ public partial class MainWindow
     private void ForgetKey_Click(object sender, RoutedEventArgs e)
     {
         File.Delete(KeyFile);
-        MessageBox.Show("The update key was removed from this PC.", "Jarvis");
+        MessageBox.Show("The update key was removed from this PC.", "Moti");
     }
 
     // The key is encrypted by Windows so only this Windows account can read it.
@@ -46,7 +46,7 @@ public partial class MainWindow
         panel.Children.Add(save);
         var dialog = new Window
         {
-            Title = "Jarvis updates", Content = panel, Width = 360, SizeToContent = SizeToContent.Height,
+            Title = "Moti updates", Content = panel, Width = 360, SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true,
             ResizeMode = ResizeMode.NoResize,
         };
@@ -77,15 +77,15 @@ public partial class MainWindow
             var tag = release.RootElement.GetProperty("tag_name").GetString();
             if (!BuildTag.IsNewer(tag, CurrentBuild))
             {
-                if (!quiet) MessageBox.Show("You already have the newest Jarvis.", "Jarvis");
+                if (!quiet) MessageBox.Show("You already have the newest Moti.", "Moti");
                 return;
             }
 
-            if (MessageBox.Show("A new version of me is ready. Update now?", "Jarvis",
+            if (MessageBox.Show("A new version of me is ready. Update now?", "Moti",
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
             var asset = release.RootElement.GetProperty("assets").EnumerateArray()
-                .First(a => a.GetProperty("name").GetString() == "Jarvis.exe");
+                .First(a => a.GetProperty("name").GetString() == "Moti.exe");
             await Install(http, asset);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException
@@ -95,7 +95,7 @@ public partial class MainWindow
         {
             if (!quiet)
                 MessageBox.Show("Update failed. Check your internet and your key " +
-                    "(right-click, Forget update key, to enter it again).\n\n" + ex.Message, "Jarvis");
+                    "(right-click, Forget update key, to enter it again).\n\n" + ex.Message, "Moti");
         }
         finally
         {

@@ -20,8 +20,8 @@ public partial class MainWindow
         set
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) key.SetValue("Jarvis", $"\"{Environment.ProcessPath}\"");
-            else key.DeleteValue("Jarvis", throwOnMissingValue: false);
+            if (value) key.SetValue("Moti", $"\"{Environment.ProcessPath}\"");
+            else key.DeleteValue("Moti", throwOnMissingValue: false);
         }
     }
 
@@ -32,7 +32,7 @@ public partial class MainWindow
             _history.AskedAutoStart = true;
             StartsWithWindows = MessageBox.Show(
                 "Should I be here every time you turn on your laptop?",
-                "Jarvis", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                "Moti", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             SaveHistory();
         }
         else if (StartsWithWindows)
@@ -76,7 +76,7 @@ public partial class MainWindow
         Bubble.IsOpen = true;
         _bubbleTimer.Stop();
         _bubbleTimer.Start();
-        PlaySound("excited");
+        PlaySound("happy"); // The signature yip-yip.
 
         // The network is often not ready the moment the laptop wakes.
         await Task.Delay(TimeSpan.FromSeconds(15));

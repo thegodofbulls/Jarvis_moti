@@ -26,7 +26,7 @@ if errorlevel 1 (
   goto end
 )
 
-start "" "src\MOTI.Desktop\bin\Release\net10.0-windows\Jarvis.exe"
+start "" "src\MOTI.Desktop\bin\Release\net10.0-windows\Moti.exe"
 exit /b 0
 
 :end

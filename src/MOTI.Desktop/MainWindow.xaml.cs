@@ -18,7 +18,6 @@ public partial class MainWindow : Window
     private IReadOnlyList<SpriteFrame> _frames = [];
     private int _frameIndex;
     private Mood _mood = Mood.Happy;
-    private ExperienceProgress _progress = new(0);
     private Point? _pressPoint;
     private bool _held;
 
@@ -40,7 +39,7 @@ public partial class MainWindow : Window
     private void Play(bool held)
     {
         _held = held;
-        _frames = SpriteAnimation.For(_mood, held);
+        _frames = SpriteAnimation.For(_mood, held, _stage);
         ShowFrame(0);
     }
 
@@ -62,7 +61,7 @@ public partial class MainWindow : Window
         if (e.ClickCount == 2)
         {
             _pressPoint = null;
-            AwardDemoXp(10);
+            PlaySound("happy");
             StatusPopup.IsOpen = true;
             return;
         }
@@ -135,37 +134,18 @@ public partial class MainWindow : Window
         UpdateStatus("Mood preview.");
     }
 
-    private void EarnXp_Click(object sender, RoutedEventArgs e)
-    {
-        AwardDemoXp(25);
-        StatusPopup.IsOpen = true;
-    }
-
-    private void Reset_Click(object sender, RoutedEventArgs e)
-    {
-        _progress = new ExperienceProgress(0);
-        UpdateStatus("Demo progress reset.");
-    }
-
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         StatusPopup.IsOpen = false;
         Close();
     }
 
-    private void AwardDemoXp(int amount)
-    {
-        var before = _progress.Level;
-        _progress = _progress.Add(amount);
-        UpdateStatus(_progress.Level > before ? "Level up!" : $"+{amount} demo XP");
-    }
-
     private void UpdateStatus(string message)
     {
-        LevelLabel.Text = $"JARVIS  •  LVL {_progress.Level}";
+        LevelLabel.Text = $"MOTI  •  LVL {Progress.Level} {_stage}";
         MoodLabel.Text = $"Mood: {_mood}";
-        XpBar.Value = _progress.XpIntoLevel;
-        XpLabel.Text = $"{_progress.XpIntoLevel}/{ExperienceProgress.XpPerLevel} XP (demo, not saved)";
+        XpBar.Value = Progress.XpIntoLevel;
+        XpLabel.Text = $"{Progress.XpIntoLevel}/{ExperienceProgress.XpPerLevel} XP";
         MessageLabel.Text = message;
     }
 }

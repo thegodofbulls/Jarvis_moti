@@ -1,3 +1,5 @@
+using MOTI.Core.Experience;
+
 namespace MOTI.Core.Companion;
 
 /// <summary>One cell of the sprite sheet and how long it stays on screen.</summary>
@@ -5,18 +7,19 @@ public readonly record struct SpriteFrame(int Column, int Row, int Milliseconds)
 
 /// <summary>
 /// Sheet layout: 4 columns (stand, bob, bob-alternate, blink).
-/// Rows 0-5 are the moods; rows 6-11 are the same moods while being held.
+/// Each growth stage has 12 rows: six moods, then the same moods while being held.
 /// </summary>
 public static class SpriteAnimation
 {
     public const int FrameSize = 32;
     public const int Columns = 4;
-    public const int Rows = 12;
+    public const int Rows = 36;
+    private const int RowsPerStage = 12;
     private const int HeldOffset = 6;
 
-    public static IReadOnlyList<SpriteFrame> For(Mood mood, bool held)
+    public static IReadOnlyList<SpriteFrame> For(Mood mood, bool held, GrowthStage stage = GrowthStage.Kit)
     {
-        int row = (int)mood;
+        int row = (int)stage * RowsPerStage + (int)mood;
         if (held)
         {
             return [new(0, row + HeldOffset, 1000)];
