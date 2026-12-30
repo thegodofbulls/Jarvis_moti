@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private Mood _mood = Mood.Happy;
     private ExperienceProgress _progress = new(0);
     private Point? _pressPoint;
+    private bool _held;
 
     public MainWindow()
     {
@@ -32,10 +33,13 @@ public partial class MainWindow : Window
         _animationTimer.Tick += (_, _) => ShowFrame(_frameIndex + 1);
         Play(held: false);
         UpdateStatus("Drag me anywhere. Right-click for options.");
+        Loaded += (_, _) => StartTracking();
+        Closed += (_, _) => SaveHistory();
     }
 
     private void Play(bool held)
     {
+        _held = held;
         _frames = SpriteAnimation.For(_mood, held);
         ShowFrame(0);
     }
@@ -123,6 +127,7 @@ public partial class MainWindow : Window
     private void Mood_Click(object sender, RoutedEventArgs e)
     {
         _mood = Enum.Parse<Mood>((string)((MenuItem)sender).Tag);
+        _previewUntil = DateTime.UtcNow.AddSeconds(8);
         Play(held: false);
         UpdateStatus("Mood preview.");
     }

@@ -7,6 +7,8 @@ PAL={ # body, shade, light
  'focused':((244,186,44),(204,142,20),(255,226,140)),
  'sleepy':((232,212,136),(192,170,98),(250,240,196)),
  'sad':((200,178,92),(160,140,66),(228,214,150)),
+ 'excited':((255,220,60),(228,170,28),(255,246,184)),
+ 'bored':((222,200,120),(182,160,88),(244,232,184)),
 }
 def c(t): return t+(255,)
 def frame(mood,col,held=False):
@@ -53,8 +55,8 @@ def frame(mood,col,held=False):
     WH=(255,255,255,255)
     def eye(x):
         if blink or mood=='sleepy': d.line((x,ye+2,x+2,ye+2),fill=OUT)
-        elif mood=='focused':
-            d.rectangle((x,ye+1,x+2,ye+3),fill=OUT); px(x,ye+1,WH)
+        elif mood=='bored':
+            d.line((x,ye+1,x+2,ye+1),fill=OUT); d.rectangle((x,ye+2,x+2,ye+3),fill=OUT)
         else:
             d.rectangle((x,ye,x+2,ye+3),fill=OUT); px(x,ye,WH)
     eye(10); eye(19)
@@ -65,8 +67,15 @@ def frame(mood,col,held=False):
         pink=(255,150,160,255)
         d.line((8,ye+4,9,ye+4),fill=pink); d.line((22,ye+4,23,ye+4),fill=pink)
     elif mood=='focused':
+        px(14,ye+4,OUT); px(17,ye+4,OUT); d.line((15,ye+5,16,ye+5),fill=OUT)
+    elif mood=='excited':
+        d.rectangle((13,ye+4,18,ye+5),fill=OUT); d.rectangle((15,ye+6,16,ye+6),fill=OUT); d.line((15,ye+5,16,ye+5),fill=(255,130,140,255))
+        pink=(255,140,150,255)
+        d.line((8,ye+4,9,ye+4),fill=pink); d.line((22,ye+4,23,ye+4),fill=pink)
+        sx,sy=(3,6) if col!=2 else (27,5)
+        d.line((sx,sy-2,sx,sy+2),fill=WH); d.line((sx-2,sy,sx+2,sy),fill=WH)
+    elif mood=='bored':
         d.line((14,ye+5,17,ye+5),fill=OUT)
-        d.line((10,ye-2,12,ye-1),fill=OUT); d.line((19,ye-1,21,ye-2),fill=OUT)
     elif mood=='sleepy':
         d.rectangle((15,ye+4,16,ye+5),fill=OUT)
         z=(235,240,255,255); zx,zy=(24,6) if col!=2 else (25,4)
@@ -76,13 +85,13 @@ def frame(mood,col,held=False):
         d.line((10,ye-1,12,ye-2),fill=OUT); d.line((19,ye-2,21,ye-1),fill=OUT)
         if col==2: px(9,ye+4,(120,190,255,255)); px(9,ye+5,(120,190,255,255))
     return img
-moods=['happy','focused','sleepy','sad']
-sheet=Image.new('RGBA',(W*4,W*8),(0,0,0,0))
+moods=['happy','focused','sleepy','sad','excited','bored']
+sheet=Image.new('RGBA',(W*4,W*12),(0,0,0,0))
 for r,mo in enumerate(moods):
     for k in range(4):
         sheet.paste(frame(mo,k),(k*W,r*W))
-        sheet.paste(frame(mo,k,True),(k*W,(r+4)*W))
+        sheet.paste(frame(mo,k,True),(k*W,(r+6)*W))
 sheet.save(sys.argv[1])
 if len(sys.argv)>2:
     bg=Image.new('RGBA',sheet.size,(60,70,95,255)); bg.alpha_composite(sheet)
-    bg.resize((W*4*6,W*8*6),Image.NEAREST).save(sys.argv[2])
+    bg.resize((W*4*6,W*12*6),Image.NEAREST).save(sys.argv[2])

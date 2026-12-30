@@ -5,20 +5,21 @@ public readonly record struct SpriteFrame(int Column, int Row, int Milliseconds)
 
 /// <summary>
 /// Sheet layout: 4 columns (stand, bob, bob-alternate, blink).
-/// Rows 0-3 are the moods; rows 4-7 are the same moods while being held.
+/// Rows 0-5 are the moods; rows 6-11 are the same moods while being held.
 /// </summary>
 public static class SpriteAnimation
 {
     public const int FrameSize = 32;
     public const int Columns = 4;
-    public const int Rows = 8;
+    public const int Rows = 12;
+    private const int HeldOffset = 6;
 
     public static IReadOnlyList<SpriteFrame> For(Mood mood, bool held)
     {
         int row = (int)mood;
         if (held)
         {
-            return [new(0, row + 4, 1000)];
+            return [new(0, row + HeldOffset, 1000)];
         }
 
         // Slower breathing when sleepy or sad.
@@ -26,6 +27,7 @@ public static class SpriteAnimation
         {
             Mood.Sleepy => 1100,
             Mood.Sad => 900,
+            Mood.Excited => 280,
             Mood.Focused => 800,
             _ => 550,
         };

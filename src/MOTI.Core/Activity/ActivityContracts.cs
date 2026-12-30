@@ -9,11 +9,11 @@ public enum ActivityCategory
 
 /// <summary>
 /// What the tracker is allowed to report: which program is in front and how long
-/// the user has been idle. No window titles, keystrokes or screen contents.
+/// the user has been idle. The window title is used only to classify and is never saved. No keystrokes or screen contents.
 /// </summary>
-public sealed record ActivitySample(DateTimeOffset Timestamp, string ProcessName, TimeSpan IdleTime);
+public sealed record ActivitySample(DateTimeOffset Timestamp, string ProcessName, string WindowTitle, TimeSpan IdleTime);
 
-/// <summary>Implemented by the Windows tracker in the next sprint. Not implemented yet.</summary>
+/// <summary>Implemented by the Windows tracker (see the desktop project).</summary>
 public interface IActivitySource
 {
     /// <summary>Returns null when nothing can be read, for example on the lock screen.</summary>

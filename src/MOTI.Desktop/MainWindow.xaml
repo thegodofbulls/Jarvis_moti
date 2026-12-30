@@ -20,11 +20,16 @@
             <Image.ContextMenu>
                 <ContextMenu>
                     <MenuItem Header="Show / hide status" Click="ToggleStatus_Click"/>
+                    <MenuItem x:Name="PauseItem" Header="Pause tracking" Click="Pause_Click"/>
+                    <MenuItem Header="Edit app rules" Click="Rules_Click"/>
+                    <MenuItem Header="Delete activity history" Click="DeleteHistory_Click"/>
                     <MenuItem Header="Preview mood">
                         <MenuItem Header="Happy" Tag="Happy" Click="Mood_Click"/>
                         <MenuItem Header="Focused" Tag="Focused" Click="Mood_Click"/>
                         <MenuItem Header="Sleepy" Tag="Sleepy" Click="Mood_Click"/>
                         <MenuItem Header="Sad" Tag="Sad" Click="Mood_Click"/>
+                        <MenuItem Header="Excited" Tag="Excited" Click="Mood_Click"/>
+                        <MenuItem Header="Bored" Tag="Bored" Click="Mood_Click"/>
                     </MenuItem>
                     <MenuItem Header="Demo: earn 25 XP" Click="EarnXp_Click"/>
                     <MenuItem Header="Reset demo progress" Click="Reset_Click"/>
@@ -33,6 +38,9 @@
                 </ContextMenu>
             </Image.ContextMenu>
         </Image>
+
+        <Ellipse x:Name="TrackingDot" Width="10" Height="10" Fill="#8D9AAF" Stroke="#1B2030"
+                 HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
 
         <Popup x:Name="StatusPopup" PlacementTarget="{Binding ElementName=Sprite}"
                Placement="Top" AllowsTransparency="True" StaysOpen="True">
@@ -45,7 +53,7 @@
                     <TextBlock x:Name="XpLabel" FontSize="10" Margin="0,3,0,0"/>
                     <TextBlock x:Name="MessageLabel" FontSize="10" Foreground="#B9F3D2"
                                TextWrapping="Wrap" Margin="0,6,0,0"/>
-                    <TextBlock Text="Activity tracking: off (not built yet)" FontSize="9"
+                    <TextBlock x:Name="TrackingLabel" FontSize="9"
                                Foreground="#8D9AAF" TextWrapping="Wrap" Margin="0,6,0,0"/>
                 </StackPanel>
             </Border>

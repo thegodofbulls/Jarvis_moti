@@ -1,3 +1,4 @@
+using MOTI.Core.Activity;
 using MOTI.Core.Companion;
 using MOTI.Core.Experience;
 using MOTI.Core.Layout;
@@ -44,6 +45,25 @@ Check("dragged off the right/bottom is pulled back",
 var twoMonitors = new ScreenArea(-1920, 0, 3840, 1080);
 Check("a monitor to the left is allowed",
     WindowPlacement.KeepInside(twoMonitors, -1500, 100, 128, 128) == new ScreenPoint(-1500, 100));
+
+var rules = ActivityRules.Parse(ActivityRules.DefaultText);
+ActivityCategory Kind(string app, string title = "") => rules.Classify(app, title);
+Check("VS Code is productive", Kind("Code") == ActivityCategory.Productive);
+Check("a YouTube tutorial is productive", Kind("chrome", "C# tutorial - YouTube - Google Chrome") == ActivityCategory.Productive);
+Check("other YouTube is distracting", Kind("chrome", "Funny cats - YouTube") == ActivityCategory.Distracting);
+Check("title words only apply to browsers", Kind("Code", "youtube.cs") == ActivityCategory.Productive);
+Check("unknown apps are neutral", Kind("mystery") == ActivityCategory.Neutral);
+
+var minute = TimeSpan.FromMinutes(1);
+var engine = new HappinessEngine();
+Check("productive makes him smile", engine.Update(ActivityCategory.Productive, TimeSpan.Zero, minute) == Mood.Happy);
+for (int i = 0; i < 10; i++) engine.Update(ActivityCategory.Productive, TimeSpan.Zero, minute);
+Check("more productive work makes him excited", engine.Mood == Mood.Excited && engine.Happiness == 94);
+Check("sleeps at 90 seconds idle", engine.Update(ActivityCategory.Productive, TimeSpan.FromSeconds(90), minute) == Mood.Sleepy);
+Check("sleeping does not change happiness", engine.Happiness == 94);
+Check("distraction makes him bored first", engine.Update(ActivityCategory.Distracting, TimeSpan.Zero, minute) == Mood.Bored);
+for (int i = 0; i < 30; i++) engine.Update(ActivityCategory.Distracting, TimeSpan.Zero, minute);
+Check("long distraction makes him sad, never below 0", engine.Mood == Mood.Sad && engine.Happiness == 0);
 
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

@@ -7,4 +7,6 @@ public enum Mood
     Focused = 1,
     Sleepy = 2,
     Sad = 3,
+    Excited = 4,
+    Bored = 5,
 }
