@@ -86,6 +86,8 @@ public partial class MainWindow
 
             var asset = release.RootElement.GetProperty("assets").EnumerateArray()
                 .First(a => a.GetProperty("name").GetString() == "Moti.exe");
+            // The user said yes, so any failure from here on must be visible.
+            quiet = false;
             await Install(http, asset);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException
@@ -99,6 +101,7 @@ public partial class MainWindow
         }
         finally
         {
+            HideBubble();
             _updating = false;
         }
     }
@@ -109,14 +112,28 @@ public partial class MainWindow
         var download = current + ".new";
         var old = current + ".old";
 
-        TrackingLabel.Text = "Downloading update...";
+        ShowProgress(0);
         using var request = new HttpRequestMessage(HttpMethod.Get, asset.GetProperty("url").GetString());
         request.Headers.Accept.ParseAdd("application/octet-stream");
         using (var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead))
         {
             response.EnsureSuccessStatusCode();
             await using var file = File.Create(download);
-            await response.Content.CopyToAsync(file);
+            await using var body = await response.Content.ReadAsStreamAsync();
+            var total = asset.GetProperty("size").GetInt64();
+            var buffer = new byte[81920];
+            long received = 0;
+            var shown = -1;
+            while (true)
+            {
+                using var stall = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                var count = await body.ReadAsync(buffer, stall.Token);
+                if (count == 0) break;
+                await file.WriteAsync(buffer.AsMemory(0, count));
+                received += count;
+                var percent = (int)(received * 100 / total);
+                if (percent != shown) ShowProgress(shown = percent);
+            }
         }
 
         // Refuse a damaged download.
@@ -143,6 +160,13 @@ public partial class MainWindow
             throw;
         }
         Close();
+    }
+
+    private void ShowProgress(int percent)
+    {
+        _bubbleTimer.Stop(); // Stays up until the download ends.
+        BubbleText.Text = $"Downloading update... {percent}%";
+        Bubble.IsOpen = true;
     }
 
     private static void RemoveOldVersion()

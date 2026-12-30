@@ -90,6 +90,7 @@ public partial class MainWindow
 
     private void Say(string text)
     {
+        if (_updating) return;
         StatusPopup.IsOpen = false;
         BubbleText.Text = text;
         Bubble.IsOpen = true;

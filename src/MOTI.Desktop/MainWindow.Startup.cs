@@ -68,6 +68,7 @@ public partial class MainWindow
 
     private async void Greet()
     {
+        if (_updating) return;
         KeepOnScreen();
         Topmost = false;
         Topmost = true;
