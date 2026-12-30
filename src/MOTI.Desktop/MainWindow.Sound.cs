@@ -22,11 +22,4 @@ public partial class MainWindow
         }
         player.Play(); // Plays in the background.
     }
-
-    private void Mute_Click(object sender, RoutedEventArgs e)
-    {
-        _history.Muted = !_history.Muted;
-        MuteItem.Header = _history.Muted ? "Unmute sounds" : "Mute sounds";
-        SaveHistory();
-    }
 }

@@ -19,7 +19,6 @@
                MouseLeftButtonUp="Sprite_MouseLeftButtonUp">
             <Image.ContextMenu>
                 <ContextMenu>
-                    <MenuItem Header="Show / hide status" Click="ToggleStatus_Click"/>
                     <MenuItem Header="Start focus session">
                         <MenuItem Header="Work" Tag="Work" Click="Session_Click"/>
                         <MenuItem Header="Study" Tag="Study" Click="Session_Click"/>
@@ -27,28 +26,10 @@
                         <MenuItem Header="Build my business" Tag="Business" Click="Session_Click"/>
                     </MenuItem>
                     <MenuItem Header="Stop session" Click="StopSession_Click"/>
-                    <MenuItem Header="Preview growth">
-                        <MenuItem Header="Kit" Tag="Kit" Click="Stage_Click"/>
-                        <MenuItem Header="Fox" Tag="Fox" Click="Stage_Click"/>
-                        <MenuItem Header="Many-tailed fox" Tag="ManyTailed" Click="Stage_Click"/>
-                    </MenuItem>
                     <MenuItem x:Name="PauseItem" Header="Pause tracking" Click="Pause_Click"/>
-                    <MenuItem x:Name="StartupItem" Header="Start with Windows" IsCheckable="True" Click="Startup_Click"/>
-                    <MenuItem x:Name="MuteItem" Header="Mute sounds" Click="Mute_Click"/>
-                    <MenuItem Header="Check for updates" Click="Update_Click"/>
-                    <MenuItem Header="Forget update key" Click="ForgetKey_Click"/>
-                    <MenuItem Header="Edit app rules" Click="Rules_Click"/>
-                    <MenuItem Header="Delete activity history" Click="DeleteHistory_Click"/>
-                    <MenuItem Header="Preview mood">
-                        <MenuItem Header="Happy" Tag="Happy" Click="Mood_Click"/>
-                        <MenuItem Header="Focused" Tag="Focused" Click="Mood_Click"/>
-                        <MenuItem Header="Sleepy" Tag="Sleepy" Click="Mood_Click"/>
-                        <MenuItem Header="Sad" Tag="Sad" Click="Mood_Click"/>
-                        <MenuItem Header="Excited" Tag="Excited" Click="Mood_Click"/>
-                        <MenuItem Header="Bored" Tag="Bored" Click="Mood_Click"/>
-                    </MenuItem>
+                    <MenuItem Header="Settings..." Click="Settings_Click"/>
                     <Separator/>
-                    <MenuItem Header="Exit Moti" Click="Exit_Click"/>
+                    <MenuItem x:Name="ExitItem" Header="Exit Moti" Click="Exit_Click"/>
                 </ContextMenu>
             </Image.ContextMenu>
         </Image>

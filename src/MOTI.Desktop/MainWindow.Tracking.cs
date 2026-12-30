@@ -15,6 +15,9 @@ public partial class MainWindow
     private sealed class History
     {
         public MOTI.Core.Experience.ProgressState Progress { get; set; } = new();
+        public string UserName { get; set; } = "";
+        public string PetName { get; set; } = "";
+        public string Coat { get; set; } = "";
         public bool Consented { get; set; }
         public bool Muted { get; set; }
         public bool AskedAutoStart { get; set; }
@@ -37,7 +40,6 @@ public partial class MainWindow
     private ActivityRules _rules = ActivityRules.Parse(ActivityRules.DefaultText);
     private DateTime _rulesRead;
     private DateTime _lastSave = DateTime.UtcNow;
-    private DateTime _previewUntil;
     private bool _paused;
 
     private static string Today => DateTime.Now.ToString("yyyy-MM-dd");
@@ -68,7 +70,7 @@ public partial class MainWindow
             SetPaused(!_history.Consented);
         }
 
-        MuteItem.Header = _history.Muted ? "Unmute sounds" : "Mute sounds";
+        ApplyProfile();
         _engine = new HappinessEngine(_history.Day == Today ? _history.Happiness : 50);
         _trackingTimer.Tick += (_, _) => Track();
         _clock.Start();
@@ -124,7 +126,7 @@ public partial class MainWindow
 
     private void ShowMood(Mood mood)
     {
-        if (_held || mood == _mood || DateTime.UtcNow < _previewUntil) return;
+        if (_held || mood == _mood) return;
         if (_soundPolicy.ShouldPlay(_mood, mood, DateTimeOffset.Now))
             PlaySound(mood.ToString().ToLowerInvariant() is var cue && cue == "focused" ? "happy" : cue);
         _mood = mood;

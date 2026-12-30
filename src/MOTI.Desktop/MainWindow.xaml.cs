@@ -11,8 +11,9 @@ namespace MOTI.Desktop;
 
 public partial class MainWindow : Window
 {
-    private readonly BitmapImage _sheet =
+    private readonly BitmapImage _original =
         new(new Uri("pack://application:,,,/Assets/moti-sprites.png"));
+    private BitmapSource _sheet = null!;
     private readonly DispatcherTimer _animationTimer = new();
 
     private IReadOnlyList<SpriteFrame> _frames = [];
@@ -29,6 +30,7 @@ public partial class MainWindow : Window
         MoveTo(WindowPlacement.BottomRight(
             new ScreenArea(area.Left, area.Top, area.Width, area.Height), Width, Height, 24));
 
+        _sheet = _original;
         _animationTimer.Tick += (_, _) => ShowFrame(_frameIndex + 1);
         Play(held: false);
         UpdateStatus("Drag me anywhere. Right-click for options.");
@@ -122,18 +124,6 @@ public partial class MainWindow : Window
         Top = point.Top;
     }
 
-    private void ToggleStatus_Click(object sender, RoutedEventArgs e) =>
-        StatusPopup.IsOpen = !StatusPopup.IsOpen;
-
-    private void Mood_Click(object sender, RoutedEventArgs e)
-    {
-        _mood = Enum.Parse<Mood>((string)((MenuItem)sender).Tag);
-        _previewUntil = DateTime.UtcNow.AddSeconds(8);
-        Play(held: false);
-        PlaySound(_mood == Mood.Focused ? "happy" : _mood.ToString().ToLowerInvariant());
-        UpdateStatus("Mood preview.");
-    }
-
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
         StatusPopup.IsOpen = false;
@@ -142,7 +132,7 @@ public partial class MainWindow : Window
 
     private void UpdateStatus(string message)
     {
-        LevelLabel.Text = $"MOTI  •  LVL {Progress.Level} {_stage}";
+        LevelLabel.Text = $"{PetName}  •  LVL {Progress.Level} {_stage}";
         MoodLabel.Text = $"Mood: {_mood}";
         XpBar.Value = Progress.XpIntoLevel;
         XpLabel.Text = $"{Progress.XpIntoLevel}/{ExperienceProgress.XpPerLevel} XP";

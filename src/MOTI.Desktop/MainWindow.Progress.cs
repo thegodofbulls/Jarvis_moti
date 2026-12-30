@@ -11,7 +11,6 @@ public partial class MainWindow
     private FocusSession? _session;
     private string _sessionName = "";
     private GrowthStage _stage = GrowthStage.Kit;
-    private DateTime _stagePreviewUntil;
 
     private ExperienceProgress Progress => new(_history.Progress.TotalXp);
 
@@ -24,7 +23,6 @@ public partial class MainWindow
         }
         _sessionName = (string)((MenuItem)sender).Tag;
         _session = new FocusSession();
-        _previewUntil = default;
         Say($"{_sessionName} session: 30 minutes. Let's go!");
         PlaySound("happy");
     }
@@ -34,14 +32,6 @@ public partial class MainWindow
         if (_session is null) return;
         _session = null;
         Say("Session stopped. No worries.");
-    }
-
-    private void Stage_Click(object sender, RoutedEventArgs e)
-    {
-        _stage = Enum.Parse<GrowthStage>((string)((MenuItem)sender).Tag);
-        _stagePreviewUntil = DateTime.UtcNow.AddSeconds(8);
-        Play(held: false);
-        PlaySound("happy");
     }
 
     /// <summary>Adds session and goal time, and returns the mood to show.</summary>
@@ -83,7 +73,7 @@ public partial class MainWindow
     private void RefreshStage()
     {
         var stage = Growth.For(Progress.Level);
-        if (_held || stage == _stage || DateTime.UtcNow < _stagePreviewUntil) return;
+        if (_held || stage == _stage) return;
         _stage = stage;
         Play(held: false);
     }

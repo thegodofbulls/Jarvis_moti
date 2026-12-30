@@ -39,8 +39,6 @@ public partial class MainWindow
         {
             StartsWithWindows = true; // Keeps the path right if the file was moved.
         }
-        StartupItem.IsChecked = StartsWithWindows;
-
         _bubbleTimer.Tick += (_, _) => HideBubble();
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         SystemEvents.SessionSwitch += OnSessionSwitch;
@@ -52,9 +50,6 @@ public partial class MainWindow
         };
         Greet();
     }
-
-    private void Startup_Click(object sender, RoutedEventArgs e) =>
-        StartsWithWindows = StartupItem.IsChecked;
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
     {
@@ -73,7 +68,7 @@ public partial class MainWindow
         Topmost = false;
         Topmost = true;
         StatusPopup.IsOpen = false;
-        BubbleText.Text = Greeting.For(DateTime.Now);
+        BubbleText.Text = Greeting.For(DateTime.Now, _history.UserName);
         Bubble.IsOpen = true;
         _bubbleTimer.Stop();
         _bubbleTimer.Start();
