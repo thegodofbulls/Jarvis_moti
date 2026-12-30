@@ -56,14 +56,22 @@ Check("unknown apps are neutral", Kind("mystery") == ActivityCategory.Neutral);
 
 var minute = TimeSpan.FromMinutes(1);
 var engine = new HappinessEngine();
-Check("productive makes him smile", engine.Update(ActivityCategory.Productive, TimeSpan.Zero, minute) == Mood.Happy);
-for (int i = 0; i < 10; i++) engine.Update(ActivityCategory.Productive, TimeSpan.Zero, minute);
-Check("more productive work makes him excited", engine.Mood == Mood.Excited && engine.Happiness == 94);
+int Run(ActivityCategory kind, int minutes)
+{
+    for (int i = 0; i < minutes; i++) engine.Update(kind, TimeSpan.Zero, minute);
+    return engine.Level;
+}
+Check("starts okay", engine.Level == 3);
+Check("one productive minute changes nothing yet", Run(ActivityCategory.Productive, 1) == 3);
+Check("then happy", Run(ActivityCategory.Productive, 4) == 4);
+Check("excited only after about 10 minutes", Run(ActivityCategory.Productive, 6) == 5 && engine.Mood == Mood.Excited);
+Check("a short distraction does not make him bored", Run(ActivityCategory.Distracting, 3) >= 4);
+var seen = new List<int>();
+for (int i = 0; i < 40; i++) seen.Add(Run(ActivityCategory.Distracting, 1));
+Check("falls one level at a time down to sad", seen[^1] == 1 && seen.Zip(seen.Skip(1)).All(p => p.First - p.Second is 0 or 1));
 Check("sleeps at 90 seconds idle", engine.Update(ActivityCategory.Productive, TimeSpan.FromSeconds(90), minute) == Mood.Sleepy);
-Check("sleeping does not change happiness", engine.Happiness == 94);
-Check("distraction makes him bored first", engine.Update(ActivityCategory.Distracting, TimeSpan.Zero, minute) == Mood.Bored);
-for (int i = 0; i < 30; i++) engine.Update(ActivityCategory.Distracting, TimeSpan.Zero, minute);
-Check("long distraction makes him sad, never below 0", engine.Mood == Mood.Sad && engine.Happiness == 0);
+var edited = ActivityRules.Parse(ActivityRules.Format([new RuleEntry(false, ActivityCategory.Distracting, "My Game")]));
+Check("saved rules load again", edited.Classify("My Game", "") == ActivityCategory.Distracting);
 
 var sounds = new SoundPolicy();
 var now = DateTimeOffset.UnixEpoch;

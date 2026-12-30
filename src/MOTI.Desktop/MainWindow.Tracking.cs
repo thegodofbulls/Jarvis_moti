@@ -110,6 +110,7 @@ public partial class MainWindow
         }
 
         var category = _rules.Classify(sample.ProcessName, sample.WindowTitle);
+        var levelBefore = _engine.Level;
         var mood = _engine.Update(category, sample.IdleTime, elapsed);
         _history.Happiness = _engine.Happiness;
 
@@ -121,9 +122,14 @@ public partial class MainWindow
 
         mood = UpdateProgress(category, sample.IdleTime, elapsed, mood);
         ShowMood(mood);
+        if (_engine.Level != levelBefore && _session is null && !(Bubble.IsOpen && BubbleButtons.Children.Count > 0))
+        {
+            Say(HappinessEngine.Explain(_engine.Level, _engine.Level > levelBefore));
+            Act(_engine.Level > levelBefore ? "hop" : "slump");
+        }
         Chat(category, sample.IdleTime, elapsed);
         ShowTracking($"Tracking: on\n{sample.ProcessName} ({category.ToString().ToLowerInvariant()})\n" +
-                     $"Happiness: {_engine.Happiness}/100", true);
+                     $"Mood level {_engine.Level}/5 ({_engine.Happiness}/100)", true);
 
         if (DateTime.UtcNow - _lastSave > TimeSpan.FromMinutes(1)) SaveHistory();
     }
@@ -172,9 +178,6 @@ public partial class MainWindow
             // Keep the previous rules; try again on the next tick.
         }
     }
-
-    private void Rules_Click(object sender, RoutedEventArgs e) =>
-        Process.Start("notepad.exe", $"\"{RulesFile}\"");
 
     private void DeleteHistory_Click(object sender, RoutedEventArgs e)
     {

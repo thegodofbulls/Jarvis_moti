@@ -91,7 +91,7 @@ public partial class MainWindow
         });
 
         Heading("Privacy");
-        Button("Edit app rules", Rules_Click);
+        Button("Productive and distracting apps...", Rules_Click);
         Button("Delete activity history", DeleteHistory_Click);
         Heading("Updates");
         Button("Check for updates", Update_Click);

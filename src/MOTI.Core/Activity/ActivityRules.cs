@@ -4,44 +4,49 @@ namespace MOTI.Core.Activity;
 /// User-editable rules, one per line: "kind category word".
 /// kind is "app" (program name) or "site" (word in a browser tab title).
 /// </summary>
+public sealed record RuleEntry(bool IsSite, ActivityCategory Category, string Word);
+
 public sealed class ActivityRules
 {
     private static readonly string[] Browsers = ["chrome", "msedge", "firefox", "brave", "opera"];
 
-    private readonly List<(bool Site, ActivityCategory Category, string Word)> _rules;
+    private ActivityRules(List<RuleEntry> rules) => Entries = rules;
 
-    private ActivityRules(List<(bool, ActivityCategory, string)> rules) => _rules = rules;
+    public IReadOnlyList<RuleEntry> Entries { get; }
 
     public static ActivityRules Parse(string text)
     {
-        var rules = new List<(bool, ActivityCategory, string)>();
+        var rules = new List<RuleEntry>();
         foreach (var line in text.Split('\n'))
         {
             var parts = line.Trim().Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 3 && parts[0] is "app" or "site" &&
                 Enum.TryParse<ActivityCategory>(parts[1], ignoreCase: true, out var category))
             {
-                rules.Add((parts[0] == "site", category, parts[2].Trim()));
+                rules.Add(new RuleEntry(parts[0] == "site", category, parts[2].Trim()));
             }
         }
         return new ActivityRules(rules);
     }
+
+    public static string Format(IEnumerable<RuleEntry> entries) => string.Join('\n', entries.Select(e =>
+        $"{(e.IsSite ? "site" : "app")} {e.Category.ToString().ToLowerInvariant()} {e.Word}"));
 
     /// <summary>For browsers the first matching site line wins; otherwise the app line.</summary>
     public ActivityCategory Classify(string processName, string windowTitle)
     {
         if (Browsers.Contains(processName, StringComparer.OrdinalIgnoreCase))
         {
-            foreach (var rule in _rules)
+            foreach (var rule in Entries)
             {
-                if (rule.Site && windowTitle.Contains(rule.Word, StringComparison.OrdinalIgnoreCase))
+                if (rule.IsSite && windowTitle.Contains(rule.Word, StringComparison.OrdinalIgnoreCase))
                     return rule.Category;
             }
         }
 
-        foreach (var rule in _rules)
+        foreach (var rule in Entries)
         {
-            if (!rule.Site && processName.Equals(rule.Word, StringComparison.OrdinalIgnoreCase))
+            if (!rule.IsSite && processName.Equals(rule.Word, StringComparison.OrdinalIgnoreCase))
                 return rule.Category;
         }
         return ActivityCategory.Neutral;

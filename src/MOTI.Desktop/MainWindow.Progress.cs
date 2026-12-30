@@ -44,8 +44,8 @@ public partial class MainWindow
         if (_session is not null)
         {
             _session.Tick(category, idle, elapsed);
-            mood = FocusSession.Counts(category, idle) ? Mood.Focused
-                : idle >= FocusSession.AwayAfter ? Mood.Sleepy : Mood.Bored;
+            // Drifting changes his mood gradually, through the usual levels.
+            if (FocusSession.Counts(category, idle)) mood = Mood.Focused;
             if (_session.IsComplete)
             {
                 earned += Rewards.CompleteSession(_history.Progress, today);
