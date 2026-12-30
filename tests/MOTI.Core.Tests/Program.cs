@@ -74,5 +74,8 @@ Check("it can play again after a minute", sounds.ShouldPlay(Mood.Happy, Mood.Bor
 Check("newer build is detected", MOTI.Core.Updates.BuildTag.IsNewer("build-4", 3));
 Check("same or odd tags are ignored", !MOTI.Core.Updates.BuildTag.IsNewer("build-3", 3) && !MOTI.Core.Updates.BuildTag.IsNewer("v9", 3));
 
+Check("greets by time of day", Greeting.For(new DateTime(2027, 1, 1, 8, 0, 0)).StartsWith("Good morning") &&
+    Greeting.For(new DateTime(2027, 1, 1, 23, 0, 0)).Contains("night owl"));
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

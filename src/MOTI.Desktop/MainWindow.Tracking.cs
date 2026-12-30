@@ -16,6 +16,7 @@ public partial class MainWindow
     {
         public bool Consented { get; set; }
         public bool Muted { get; set; }
+        public bool AskedAutoStart { get; set; }
         public string Day { get; set; } = "";
         public double Happiness { get; set; } = 50;
         // Day -> program name -> seconds. Window titles are never stored.
@@ -74,7 +75,7 @@ public partial class MainWindow
         Track();
 
         RemoveOldVersion();
-        _ = CheckForUpdate(quiet: true);
+        SetUpStartup();
     }
 
     private void Track()

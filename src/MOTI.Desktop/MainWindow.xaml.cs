@@ -82,6 +82,7 @@ public partial class MainWindow : Window
         _pressPoint = null;
         Sprite.ReleaseMouseCapture();
         StatusPopup.IsOpen = false;
+        Bubble.IsOpen = false;
         Play(held: true);
         try
         {

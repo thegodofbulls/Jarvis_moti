@@ -21,6 +21,7 @@
                 <ContextMenu>
                     <MenuItem Header="Show / hide status" Click="ToggleStatus_Click"/>
                     <MenuItem x:Name="PauseItem" Header="Pause tracking" Click="Pause_Click"/>
+                    <MenuItem x:Name="StartupItem" Header="Start with Windows" IsCheckable="True" Click="Startup_Click"/>
                     <MenuItem x:Name="MuteItem" Header="Mute sounds" Click="Mute_Click"/>
                     <MenuItem Header="Check for updates" Click="Update_Click"/>
                     <MenuItem Header="Forget update key" Click="ForgetKey_Click"/>
@@ -44,6 +45,14 @@
 
         <Ellipse x:Name="TrackingDot" Width="10" Height="10" Fill="#8D9AAF" Stroke="#1B2030"
                  HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+
+        <Popup x:Name="Bubble" PlacementTarget="{Binding ElementName=Sprite}"
+               Placement="Top" AllowsTransparency="True" StaysOpen="True">
+            <Border Background="#FFFFF6D0" BorderBrush="#1B302C" BorderThickness="2"
+                    CornerRadius="10" Padding="10,6">
+                <TextBlock x:Name="BubbleText" FontFamily="Consolas" FontSize="12" Foreground="#1B302C"/>
+            </Border>
+        </Popup>
 
         <Popup x:Name="StatusPopup" PlacementTarget="{Binding ElementName=Sprite}"
                Placement="Top" AllowsTransparency="True" StaysOpen="True">

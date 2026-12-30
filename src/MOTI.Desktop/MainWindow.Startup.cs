@@ -1,0 +1,91 @@
+using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using MOTI.Core.Companion;
+
+namespace MOTI.Desktop;
+
+public partial class MainWindow
+{
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private readonly DispatcherTimer _bubbleTimer = new() { Interval = TimeSpan.FromSeconds(7) };
+
+    private static bool StartsWithWindows
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue("Jarvis") is not null;
+        }
+        set
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (value) key.SetValue("Jarvis", $"\"{Environment.ProcessPath}\"");
+            else key.DeleteValue("Jarvis", throwOnMissingValue: false);
+        }
+    }
+
+    private void SetUpStartup()
+    {
+        if (!_history.AskedAutoStart)
+        {
+            _history.AskedAutoStart = true;
+            StartsWithWindows = MessageBox.Show(
+                "Should I be here every time you turn on your laptop?",
+                "Jarvis", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            SaveHistory();
+        }
+        else if (StartsWithWindows)
+        {
+            StartsWithWindows = true; // Keeps the path right if the file was moved.
+        }
+        StartupItem.IsChecked = StartsWithWindows;
+
+        _bubbleTimer.Tick += (_, _) => HideBubble();
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+        Closed += (_, _) =>
+        {
+            // These are static events, so they must be released.
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            SystemEvents.SessionSwitch -= OnSessionSwitch;
+        };
+        Greet();
+    }
+
+    private void Startup_Click(object sender, RoutedEventArgs e) =>
+        StartsWithWindows = StartupItem.IsChecked;
+
+    private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Resume) Dispatcher.BeginInvoke(Greet);
+    }
+
+    private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason == SessionSwitchReason.SessionUnlock) Dispatcher.BeginInvoke(Greet);
+    }
+
+    private async void Greet()
+    {
+        KeepOnScreen();
+        Topmost = false;
+        Topmost = true;
+        StatusPopup.IsOpen = false;
+        BubbleText.Text = Greeting.For(DateTime.Now);
+        Bubble.IsOpen = true;
+        _bubbleTimer.Stop();
+        _bubbleTimer.Start();
+        PlaySound("excited");
+
+        // The network is often not ready the moment the laptop wakes.
+        await Task.Delay(TimeSpan.FromSeconds(15));
+        await CheckForUpdate(quiet: true);
+    }
+
+    private void HideBubble()
+    {
+        _bubbleTimer.Stop();
+        Bubble.IsOpen = false;
+    }
+}
