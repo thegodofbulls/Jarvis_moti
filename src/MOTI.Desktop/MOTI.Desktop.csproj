@@ -13,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\moti-sprites.png" />
+    <Resource Include="Assets\*.wav" />
   </ItemGroup>
 </Project>

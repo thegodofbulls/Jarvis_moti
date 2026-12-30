@@ -21,6 +21,9 @@
                 <ContextMenu>
                     <MenuItem Header="Show / hide status" Click="ToggleStatus_Click"/>
                     <MenuItem x:Name="PauseItem" Header="Pause tracking" Click="Pause_Click"/>
+                    <MenuItem x:Name="MuteItem" Header="Mute sounds" Click="Mute_Click"/>
+                    <MenuItem Header="Check for updates" Click="Update_Click"/>
+                    <MenuItem Header="Forget update key" Click="ForgetKey_Click"/>
                     <MenuItem Header="Edit app rules" Click="Rules_Click"/>
                     <MenuItem Header="Delete activity history" Click="DeleteHistory_Click"/>
                     <MenuItem Header="Preview mood">

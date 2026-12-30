@@ -65,5 +65,14 @@ Check("distraction makes him bored first", engine.Update(ActivityCategory.Distra
 for (int i = 0; i < 30; i++) engine.Update(ActivityCategory.Distracting, TimeSpan.Zero, minute);
 Check("long distraction makes him sad, never below 0", engine.Mood == Mood.Sad && engine.Happiness == 0);
 
+var sounds = new SoundPolicy();
+var now = DateTimeOffset.UnixEpoch;
+Check("a mood change makes a sound", sounds.ShouldPlay(Mood.Happy, Mood.Bored, now));
+Check("no sound without a change", !sounds.ShouldPlay(Mood.Bored, Mood.Bored, now));
+Check("the same cue does not spam", !sounds.ShouldPlay(Mood.Happy, Mood.Bored, now.AddSeconds(10)));
+Check("it can play again after a minute", sounds.ShouldPlay(Mood.Happy, Mood.Bored, now.AddSeconds(61)));
+Check("newer build is detected", MOTI.Core.Updates.BuildTag.IsNewer("build-4", 3));
+Check("same or odd tags are ignored", !MOTI.Core.Updates.BuildTag.IsNewer("build-3", 3) && !MOTI.Core.Updates.BuildTag.IsNewer("v9", 3));
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

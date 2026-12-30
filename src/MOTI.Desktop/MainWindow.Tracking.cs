@@ -15,6 +15,7 @@ public partial class MainWindow
     private sealed class History
     {
         public bool Consented { get; set; }
+        public bool Muted { get; set; }
         public string Day { get; set; } = "";
         public double Happiness { get; set; } = 50;
         // Day -> program name -> seconds. Window titles are never stored.
@@ -65,11 +66,15 @@ public partial class MainWindow
             SetPaused(!_history.Consented);
         }
 
+        MuteItem.Header = _history.Muted ? "Unmute sounds" : "Mute sounds";
         _engine = new HappinessEngine(_history.Day == Today ? _history.Happiness : 50);
         _trackingTimer.Tick += (_, _) => Track();
         _clock.Start();
         _trackingTimer.Start();
         Track();
+
+        RemoveOldVersion();
+        _ = CheckForUpdate(quiet: true);
     }
 
     private void Track()
@@ -87,7 +92,7 @@ public partial class MainWindow
 
         var sample = _source.Sample();
         // Clicking Jarvis himself should not count as activity.
-        if (sample is null || sample.ProcessName.Equals("Jarvis", StringComparison.OrdinalIgnoreCase)) return;
+        if (sample is null) return;
 
         ReloadRules();
         if (_history.Day != Today)
@@ -116,6 +121,8 @@ public partial class MainWindow
     private void ShowMood(Mood mood)
     {
         if (_held || mood == _mood || DateTime.UtcNow < _previewUntil) return;
+        if (_soundPolicy.ShouldPlay(_mood, mood, DateTimeOffset.Now))
+            PlaySound(mood.ToString().ToLowerInvariant() is var cue && cue == "focused" ? "happy" : cue);
         _mood = mood;
         Play(held: false);
         MoodLabel.Text = $"Mood: {_mood}";

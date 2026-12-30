@@ -14,6 +14,9 @@ public sealed class WindowsActivitySource : IActivitySource
         if (window == IntPtr.Zero) return null;
         _ = GetWindowThreadProcessId(window, out var processId);
 
+        // Clicking Jarvis himself should not count as activity.
+        if (processId == Environment.ProcessId) return null;
+
         string name;
         try
         {

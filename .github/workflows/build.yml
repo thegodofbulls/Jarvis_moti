@@ -14,7 +14,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet run --project tests/MOTI.Core.Tests
-      - run: dotnet publish src/MOTI.Desktop/MOTI.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+      - run: dotnet publish src/MOTI.Desktop/MOTI.Desktop.csproj -c Release -r win-x64 -p:Version=1.0.${{ github.run_number }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
       - run: gh release create "build-${{ github.run_number }}" out/Jarvis.exe --title "Jarvis build ${{ github.run_number }}" --notes "Download Jarvis.exe and double-click it."
         env:
           GH_TOKEN: ${{ github.token }}

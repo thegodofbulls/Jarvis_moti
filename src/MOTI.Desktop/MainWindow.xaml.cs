@@ -105,6 +105,7 @@ public partial class MainWindow : Window
 
         _pressPoint = null;
         StatusPopup.IsOpen = !StatusPopup.IsOpen;
+        PlaySound("click");
     }
 
     private void KeepOnScreen()
@@ -129,6 +130,7 @@ public partial class MainWindow : Window
         _mood = Enum.Parse<Mood>((string)((MenuItem)sender).Tag);
         _previewUntil = DateTime.UtcNow.AddSeconds(8);
         Play(held: false);
+        PlaySound(_mood == Mood.Focused ? "happy" : _mood.ToString().ToLowerInvariant());
         UpdateStatus("Mood preview.");
     }
 
