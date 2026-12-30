@@ -100,5 +100,17 @@ foreach (var stage in Enum.GetValues<GrowthStage>())
 Check("greets by name", Greeting.For(DateTime.Now, "Ada").StartsWith("Hi Ada!"));
 Check("unknown coat falls back to the default", Coats.Find("nope") == Coats.All[0]);
 
+var chat = new Chatter();
+var five = TimeSpan.FromMinutes(5);
+Check("drifting gets a gentle frown", chat.Update(ActivityCategory.Distracting, TimeSpan.Zero, five) == Nudge.Frown);
+Check("he does not nag straight away", chat.Update(ActivityCategory.Distracting, TimeSpan.Zero, TimeSpan.FromMinutes(1)) == Nudge.None);
+var good = new Chatter();
+Check("20 productive minutes earns kudos", good.Update(ActivityCategory.Productive, TimeSpan.Zero, TimeSpan.FromMinutes(20)) == Nudge.Kudos);
+Check("silent when you are away", good.Update(ActivityCategory.Productive, TimeSpan.FromHours(1), TimeSpan.FromHours(1)) == Nudge.None);
+var noon = new DateTime(2027, 1, 1, 12, 0, 0);
+Check("reminder in minutes", Reminder.TryParseWhen("20", noon, out var at) && at == noon.AddMinutes(20));
+Check("past clock time means tomorrow", Reminder.TryParseWhen("9:00", noon, out at) && at == noon.Date.AddDays(1).AddHours(9));
+Check("nonsense is refused", !Reminder.TryParseWhen("soon", noon, out _));
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

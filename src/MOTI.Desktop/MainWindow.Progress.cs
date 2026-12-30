@@ -63,6 +63,7 @@ public partial class MainWindow
             SaveHistory();
         }
 
+        _history.ProductiveByDay[_history.Progress.Day] = _history.Progress.ProductiveSeconds;
         RefreshStage();
         UpdateStatus(_session is null
             ? $"Today: {_history.Progress.ProductiveSeconds / 60:0}/{Rewards.DailyGoal.TotalMinutes:0} productive min. Streak: {_history.Progress.Streak}"
@@ -82,6 +83,8 @@ public partial class MainWindow
     {
         if (_updating) return;
         StatusPopup.IsOpen = false;
+        BubbleButtons.Children.Clear();
+        _bubbleTimer.Interval = TimeSpan.FromSeconds(8);
         BubbleText.Text = text;
         Bubble.IsOpen = true;
         _bubbleTimer.Stop();

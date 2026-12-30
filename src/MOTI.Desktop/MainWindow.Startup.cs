@@ -68,6 +68,7 @@ public partial class MainWindow
         Topmost = false;
         Topmost = true;
         StatusPopup.IsOpen = false;
+        BubbleButtons.Children.Clear();
         BubbleText.Text = Greeting.For(DateTime.Now, _history.UserName);
         Bubble.IsOpen = true;
         _bubbleTimer.Stop();

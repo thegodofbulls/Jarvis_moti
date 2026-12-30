@@ -30,9 +30,9 @@ public static class SpriteAnimation
         {
             Mood.Sleepy => 1100,
             Mood.Sad => 900,
-            Mood.Excited => 280,
+            Mood.Excited => 150,
             Mood.Focused => 800,
-            _ => 550,
+            _ => 300,
         };
 
         return

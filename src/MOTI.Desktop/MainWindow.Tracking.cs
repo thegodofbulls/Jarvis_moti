@@ -17,6 +17,8 @@ public partial class MainWindow
         public MOTI.Core.Experience.ProgressState Progress { get; set; } = new();
         public string UserName { get; set; } = "";
         public string PetName { get; set; } = "";
+        public List<MOTI.Core.Companion.Reminder> Reminders { get; set; } = [];
+        public Dictionary<string, double> ProductiveByDay { get; set; } = [];
         public string Coat { get; set; } = "";
         public bool Consented { get; set; }
         public bool Muted { get; set; }
@@ -87,6 +89,7 @@ public partial class MainWindow
         // Capped so that waking from sleep does not count hours of activity.
         var elapsed = TimeSpan.FromSeconds(Math.Min(_clock.Elapsed.TotalSeconds, 5));
         _clock.Restart();
+        CheckReminders();
 
         if (_paused)
         {
@@ -118,6 +121,7 @@ public partial class MainWindow
 
         mood = UpdateProgress(category, sample.IdleTime, elapsed, mood);
         ShowMood(mood);
+        Chat(category, sample.IdleTime, elapsed);
         ShowTracking($"Tracking: on\n{sample.ProcessName} ({category.ToString().ToLowerInvariant()})\n" +
                      $"Happiness: {_engine.Happiness}/100", true);
 
@@ -177,6 +181,7 @@ public partial class MainWindow
         if (MessageBox.Show("Delete all saved activity history?", "Moti",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _history.Seconds.Clear();
+        _history.ProductiveByDay.Clear();
         _engine = new HappinessEngine();
         _history.Happiness = 50;
         SaveHistory();

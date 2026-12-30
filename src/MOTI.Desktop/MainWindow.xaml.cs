@@ -31,6 +31,7 @@ public partial class MainWindow : Window
             new ScreenArea(area.Left, area.Top, area.Width, area.Height), Width, Height, 24));
 
         _sheet = _original;
+        StartMotion();
         _animationTimer.Tick += (_, _) => ShowFrame(_frameIndex + 1);
         Play(held: false);
         UpdateStatus("Drag me anywhere. Right-click for options.");

@@ -45,7 +45,9 @@ def fox(mood,stage=2,col=0,held=False):
     for x in(10,19):
         if mood=='sleepy' or col==3: d.line((x,15,x+2,15),fill=O)
         elif mood=='bored': d.line((x,14,x+2,14),fill=O); d.rectangle((x,15,x+2,16),fill=O)
-        else: d.rectangle((x,13,x+2,16),fill=O); d.point((x,13),fill=W)
+        else:
+            look={1:1,2:-1}.get(col,0) if mood in('happy','excited') else 0
+            d.rectangle((x+look,13,x+2+look,16),fill=O); d.point((x+look,13),fill=W)
     d.line((15,18,16,18),fill=O)
     if held: d.rectangle((15,20,16,21),fill=O)
     elif mood=='focused': d.point([(14,20),(17,20)],fill=O); d.line((15,21,16,21),fill=O)
