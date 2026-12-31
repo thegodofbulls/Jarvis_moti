@@ -61,14 +61,15 @@ int Run(ActivityCategory kind, int minutes)
     for (int i = 0; i < minutes; i++) engine.Update(kind, TimeSpan.Zero, minute);
     return engine.Level;
 }
-Check("starts okay", engine.Level == 3);
-Check("one productive minute changes nothing yet", Run(ActivityCategory.Productive, 1) == 3);
-Check("then happy", Run(ActivityCategory.Productive, 4) == 4);
-Check("excited only after about 10 minutes", Run(ActivityCategory.Productive, 6) == 5 && engine.Mood == Mood.Excited);
-Check("a short distraction does not make him bored", Run(ActivityCategory.Distracting, 3) >= 4);
-var seen = new List<int>();
-for (int i = 0; i < 40; i++) seen.Add(Run(ActivityCategory.Distracting, 1));
-Check("falls one level at a time down to sad", seen[^1] == 1 && seen.Zip(seen.Skip(1)).All(p => p.First - p.Second is 0 or 1));
+Check("starts okay", engine.Level == 4);
+Check("happy after 2 minutes", Run(ActivityCategory.Productive, 2) == 5);
+Check("cheerful after 10", Run(ActivityCategory.Productive, 8) == 6);
+Check("not excited before 30", Run(ActivityCategory.Productive, 19) == 6);
+Check("excited at 30", Run(ActivityCategory.Productive, 1) == 7 && engine.Mood == Mood.Excited);
+Check("a dip shows quickly but gently", Run(ActivityCategory.Distracting, 2) == 6);
+var seen = new List<int> { engine.Level };
+for (int i = 0; i < 60; i++) seen.Add(Run(ActivityCategory.Distracting, 1));
+Check("falls through every stage to sad", seen[^1] == 1 && seen.Zip(seen.Skip(1)).All(p => p.First - p.Second is 0 or 1));
 Check("sleeps at 90 seconds idle", engine.Update(ActivityCategory.Productive, TimeSpan.FromSeconds(90), minute) == Mood.Sleepy);
 var edited = ActivityRules.Parse(ActivityRules.Format([new RuleEntry(false, ActivityCategory.Distracting, "My Game")]));
 Check("saved rules load again", edited.Classify("My Game", "") == ActivityCategory.Distracting);

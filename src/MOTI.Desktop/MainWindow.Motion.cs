@@ -26,7 +26,13 @@ public partial class MainWindow
             Act(_mood switch
             {
                 Mood.Excited => Pick("cheer", "hop", "wiggle", "walk"),
-                Mood.Happy => Pick("hop", "wiggle", "tilt", "walk", "stretch"),
+                // Each good stage moves a bit more than the one before.
+                Mood.Happy => _engine.Level switch
+                {
+                    6 => Pick("hop", "wiggle", "walk", "cheer"),
+                    5 => Pick("hop", "tilt", "walk"),
+                    _ => Pick("tilt", "stretch", "breathe"),
+                },
                 Mood.Focused => Pick("tilt", "stretch"),
                 Mood.Bored => Pick("stretch", "tilt", "walk"),
                 Mood.Sad => "slump",

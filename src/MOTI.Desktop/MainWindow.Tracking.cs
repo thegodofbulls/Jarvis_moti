@@ -24,7 +24,7 @@ public partial class MainWindow
         public bool Muted { get; set; }
         public bool AskedAutoStart { get; set; }
         public string Day { get; set; } = "";
-        public double Happiness { get; set; } = 50;
+        public double MoodPoints { get; set; }
         // Day -> program name -> seconds. Window titles are never stored.
         public Dictionary<string, Dictionary<string, double>> Seconds { get; set; } = [];
     }
@@ -73,7 +73,7 @@ public partial class MainWindow
         }
 
         ApplyProfile();
-        _engine = new HappinessEngine(_history.Day == Today ? _history.Happiness : 50);
+        _engine = new HappinessEngine(_history.Day == Today ? _history.MoodPoints : 0);
         _trackingTimer.Tick += (_, _) => Track();
         _clock.Start();
         _trackingTimer.Start();
@@ -112,7 +112,7 @@ public partial class MainWindow
         var category = _rules.Classify(sample.ProcessName, sample.WindowTitle);
         var levelBefore = _engine.Level;
         var mood = _engine.Update(category, sample.IdleTime, elapsed);
-        _history.Happiness = _engine.Happiness;
+        _history.MoodPoints = _engine.Points;
 
         if (sample.IdleTime < HappinessEngine.SleepAfter)
         {
@@ -129,7 +129,7 @@ public partial class MainWindow
         }
         Chat(category, sample.IdleTime, elapsed);
         ShowTracking($"Tracking: on\n{sample.ProcessName} ({category.ToString().ToLowerInvariant()})\n" +
-                     $"Mood level {_engine.Level}/5 ({_engine.Happiness}/100)", true);
+                     $"{_engine.StageName} (stage {_engine.Level} of 7)", true);
 
         if (DateTime.UtcNow - _lastSave > TimeSpan.FromMinutes(1)) SaveHistory();
     }
@@ -186,7 +186,7 @@ public partial class MainWindow
         _history.Seconds.Clear();
         _history.ProductiveByDay.Clear();
         _engine = new HappinessEngine();
-        _history.Happiness = 50;
+        _history.MoodPoints = 0;
         SaveHistory();
     }
 
