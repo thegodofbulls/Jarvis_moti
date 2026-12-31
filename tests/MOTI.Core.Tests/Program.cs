@@ -106,7 +106,7 @@ foreach (var stage in Enum.GetValues<GrowthStage>())
     Check($"{stage}: every row is inside the sheet", Enum.GetValues<Mood>().All(m =>
         SpriteAnimation.For(m, true, stage).All(f => f.Row < SpriteAnimation.Rows)));
 
-Check("greets by name", Greeting.For(DateTime.Now, "Ada").StartsWith("Hi Ada!"));
+Check("greets by name", Greeting.For(DateTime.Now, "Ada").StartsWith("Hey Ada, welcome back"));
 Check("unknown coat falls back to the default", Coats.Find("nope") == Coats.All[0]);
 
 var chat = new Chatter();

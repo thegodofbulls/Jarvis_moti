@@ -75,6 +75,12 @@ public partial class MainWindow
         _bubbleTimer.Start();
         PlaySound("happy"); // The signature yip-yip.
 
+        // Let the hello be read, then ask. A task already waiting is mentioned instead.
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        if (_updating) return;
+        if (NextTask is { } task) Say($"Still on your list: {task.Text} ({task.Due:HH:mm})");
+        else AskForTask("What do you want to get done?", activate: false);
+
         // The network is often not ready the moment the laptop wakes.
         await Task.Delay(TimeSpan.FromSeconds(15));
         await CheckForUpdate(quiet: true);

@@ -26,7 +26,7 @@
                         <MenuItem Header="Build my business" Tag="Business" Click="Session_Click"/>
                     </MenuItem>
                     <MenuItem Header="Stop session" Click="StopSession_Click"/>
-                    <MenuItem Header="Remind me..." Click="Reminder_Click"/>
+                    <MenuItem Header="Add a task..." Click="Task_Click"/>
                     <MenuItem Header="My week" Click="Week_Click"/>
                     <MenuItem x:Name="PauseItem" Header="Pause tracking" Click="Pause_Click"/>
                     <MenuItem Header="Settings..." Click="Settings_Click"/>

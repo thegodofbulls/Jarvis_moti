@@ -41,7 +41,7 @@ public partial class MainWindow
                 Act("cheer");
                 break;
             case Nudge.Frown:
-                Say(Pick(":(  I miss the focused you.", ":(  This scroll is long... back when you're ready?",
+                Say(NextTask is { } todo ? $":(  You were going to: {todo.Text}. 10 minutes on it?" : Pick(":(  I miss the focused you.", ":(  This scroll is long... back when you're ready?",
                          ":(  Five minutes drifted by. One small task?"));
                 PlaySound("sad");
                 Act("slump");
@@ -71,43 +71,10 @@ public partial class MainWindow
 
         PlaySound("excited");
         Act("cheer");
-        Ask($"Reminder: {due.Text}",
-            ("Done", () => { _history.Reminders.Remove(due); SaveHistory(); }),
+        Ask($"Time for: {due.Text}. Done?",
+            ("Done", () => { _history.Reminders.Remove(due); SaveHistory(); Say("Yes! One less thing."); PlaySound("excited"); Act("cheer"); }),
             ("In 10 min", () => { due.Due = DateTime.Now.AddMinutes(10); SaveHistory(); }));
         _bubbleTimer.Stop(); // Stays until answered.
-    }
-
-    private void Reminder_Click(object sender, RoutedEventArgs e)
-    {
-        var what = new TextBox { MaxLength = 80 };
-        var when = new TextBox { Text = "20" };
-        var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock { Text = "Remind me to" });
-        panel.Children.Add(what);
-        panel.Children.Add(new TextBlock { Text = "In how many minutes, or at what time (15:30)?", Margin = new Thickness(0, 8, 0, 0) });
-        panel.Children.Add(when);
-        var save = new Button { Content = "Save", IsDefault = true, Margin = new Thickness(0, 10, 0, 0) };
-        panel.Children.Add(save);
-        var dialog = new Window
-        {
-            Title = "New reminder", Content = panel, Width = 320, SizeToContent = SizeToContent.Height,
-            ResizeMode = ResizeMode.NoResize, Topmost = true,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        };
-        save.Click += (_, _) =>
-        {
-            if (what.Text.Trim().Length == 0 || !Core.Companion.Reminder.TryParseWhen(when.Text, DateTime.Now, out var due))
-            {
-                MessageBox.Show("Type what to remember, and minutes (20) or a time (15:30).", PetName);
-                return;
-            }
-            _history.Reminders.Add(new Reminder { Text = what.Text.Trim(), Due = due });
-            SaveHistory();
-            dialog.Close();
-            Say($"Got it. I'll remind you at {due:HH:mm}.");
-        };
-        dialog.Show();
-        what.Focus();
     }
 
     private void Week_Click(object sender, RoutedEventArgs e)

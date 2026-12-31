@@ -5,7 +5,7 @@ public static class Greeting
     public static string For(DateTime time, string? name = null)
     {
         var text = Base(time);
-        return string.IsNullOrWhiteSpace(name) ? text : $"Hi {name.Trim()}! {text}";
+        return string.IsNullOrWhiteSpace(name) ? text : $"Hey {name.Trim()}, welcome back!";
     }
 
     private static string Base(DateTime time) => time.Hour switch
