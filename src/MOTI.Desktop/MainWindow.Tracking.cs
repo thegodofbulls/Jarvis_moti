@@ -35,7 +35,7 @@ public partial class MainWindow
     private static readonly string RulesFile = Path.Combine(DataFolder, "rules.txt");
 
     private readonly IActivitySource _source = new WindowsActivitySource();
-    private readonly DispatcherTimer _trackingTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _trackingTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Stopwatch _clock = new();
     private History _history = new();
     private HappinessEngine _engine = new();
@@ -127,6 +127,7 @@ public partial class MainWindow
             Say(HappinessEngine.Explain(_engine.Level, _engine.Level > levelBefore));
             Act(_engine.Level > levelBefore ? "hop" : "slump");
         }
+        React(sample, category);
         Chat(category, sample.IdleTime, elapsed);
         ShowTracking($"Tracking: on\n{sample.ProcessName} ({category.ToString().ToLowerInvariant()})\n" +
                      $"{_engine.StageName} (stage {_engine.Level} of 7)", true);
@@ -136,7 +137,7 @@ public partial class MainWindow
 
     private void ShowMood(Mood mood)
     {
-        if (_held || mood == _mood) return;
+        if (_held || mood == _mood || DateTime.UtcNow < _reactionUntil) return;
         if (_soundPolicy.ShouldPlay(_mood, mood, DateTimeOffset.Now))
             PlaySound(mood.ToString().ToLowerInvariant() is var cue && cue == "focused" ? "happy" : cue);
         _mood = mood;

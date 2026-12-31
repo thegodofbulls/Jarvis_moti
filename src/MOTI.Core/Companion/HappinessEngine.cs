@@ -3,8 +3,8 @@ using MOTI.Core.Activity;
 namespace MOTI.Core.Companion;
 
 /// <summary>
-/// Seven stages. The first reaction comes after about 2 minutes; the top takes
-/// about 30 productive minutes and the bottom about 25 distracted ones.
+/// Seven stages. The first reaction comes after about 5 minutes; the top takes
+/// about 45 productive minutes and the bottom about 40 distracted ones.
 /// Points are roughly "minutes above or below okay".
 /// </summary>
 public sealed class HappinessEngine
@@ -14,7 +14,7 @@ public sealed class HappinessEngine
 
     public HappinessEngine(double points = 0)
     {
-        Points = Math.Clamp(points, -28, 33);
+        Points = Math.Clamp(points, -45, 50);
         Mood = MoodFor(Level);
     }
 
@@ -24,12 +24,12 @@ public sealed class HappinessEngine
 
     public int Level => Points switch
     {
-        <= -24.9 => 1,
-        <= -9.9 => 2,
-        <= -1.9 => 3,
-        < 1.9 => 4,
-        < 9.9 => 5,
-        < 29.9 => 6,
+        <= -39.9 => 1,
+        <= -19.9 => 2,
+        <= -4.9 => 3,
+        < 4.9 => 4,
+        < 19.9 => 5,
+        < 44.9 => 6,
         _ => 7,
     };
 
@@ -44,7 +44,7 @@ public sealed class HappinessEngine
             ActivityCategory.Productive => Points + minutes * (Points < 0 ? 2 : 1),
             ActivityCategory.Distracting => Points - minutes * (Points > 0 ? 2 : 1),
             _ => Points > 0 ? Math.Max(0, Points - minutes / 5) : Math.Min(0, Points + minutes / 5),
-        }, -28, 33);
+        }, -45, 50);
 
         return Mood = MoodFor(Level);
     }
@@ -59,7 +59,7 @@ public sealed class HappinessEngine
 
     public static string Explain(int level, bool rising) => (level, rising) switch
     {
-        (7, _) => "WOW. Half an hour of focus! I'm buzzing!",
+        (7, _) => "WOW. 45 minutes of focus! I'm buzzing!",
         (6, true) => "You're on a roll. I'm cheerful!",
         (6, false) => "Still cheerful, but I felt that dip.",
         (5, true) => "Nice start. I'm happy!",

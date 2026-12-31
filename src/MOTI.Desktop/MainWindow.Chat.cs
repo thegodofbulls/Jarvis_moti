@@ -8,6 +8,30 @@ namespace MOTI.Desktop;
 public partial class MainWindow
 {
     private readonly Chatter _chatter = new();
+    private readonly Reactor _reactor = new();
+    private DateTime _reactionUntil;
+
+    private void React(ActivitySample sample, ActivityCategory category)
+    {
+        // The title is only compared in memory to notice a new tab.
+        var reaction = _reactor.Update($"{sample.ProcessName}|{sample.WindowTitle}", category, sample.Timestamp);
+        if (reaction is null || _held || _updating || sample.IdleTime >= HappinessEngine.SleepAfter) return;
+        if (_session is not null && category != ActivityCategory.Distracting) return;
+        if (Bubble.IsOpen && BubbleButtons.Children.Count > 0) return; // A question is waiting.
+
+        _reactionUntil = DateTime.UtcNow.AddSeconds(7);
+        _mood = reaction.Face;
+        Play(held: false);
+        MoodLabel.Text = $"Mood: {_mood}";
+        Say(reaction.Line);
+        if (reaction.CategoryChanged)
+        {
+            var good = category == ActivityCategory.Productive;
+            Act(good ? "cheer" : category == ActivityCategory.Distracting ? "slump" : "tilt");
+            if (category != ActivityCategory.Neutral) PlaySound(good ? "happy" : "bored");
+        }
+        else Act("hop");
+    }
 
     private static string Pick(params string[] lines) => lines[Random.Shared.Next(lines.Length)];
 

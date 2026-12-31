@@ -62,14 +62,25 @@ int Run(ActivityCategory kind, int minutes)
     return engine.Level;
 }
 Check("starts okay", engine.Level == 4);
-Check("happy after 2 minutes", Run(ActivityCategory.Productive, 2) == 5);
-Check("cheerful after 10", Run(ActivityCategory.Productive, 8) == 6);
-Check("not excited before 30", Run(ActivityCategory.Productive, 19) == 6);
-Check("excited at 30", Run(ActivityCategory.Productive, 1) == 7 && engine.Mood == Mood.Excited);
-Check("a dip shows quickly but gently", Run(ActivityCategory.Distracting, 2) == 6);
+Check("happy after 5 minutes", Run(ActivityCategory.Productive, 5) == 5);
+Check("cheerful after 20", Run(ActivityCategory.Productive, 15) == 6);
+Check("not excited before 45", Run(ActivityCategory.Productive, 24) == 6);
+Check("excited at 45", Run(ActivityCategory.Productive, 1) == 7 && engine.Mood == Mood.Excited);
+Check("a short dip costs one stage", Run(ActivityCategory.Distracting, 2) == 6);
 var seen = new List<int> { engine.Level };
-for (int i = 0; i < 60; i++) seen.Add(Run(ActivityCategory.Distracting, 1));
+for (int i = 0; i < 80; i++) seen.Add(Run(ActivityCategory.Distracting, 1));
 Check("falls through every stage to sad", seen[^1] == 1 && seen.Zip(seen.Skip(1)).All(p => p.First - p.Second is 0 or 1));
+var reactor = new Reactor();
+var t0 = DateTimeOffset.UnixEpoch;
+Reaction? Look(string window, ActivityCategory kind, int second)
+{
+    reactor.Update(window, kind, t0.AddSeconds(second));
+    return reactor.Update(window, kind, t0.AddSeconds(second + 1));
+}
+Check("reacts to the first window", Look("code", ActivityCategory.Productive, 0) is not null);
+Check("reacts at once to drifting", Look("youtube", ActivityCategory.Distracting, 3) is { Face: Mood.Bored });
+Check("cheers the return to work", Look("code", ActivityCategory.Productive, 6) is { Face: Mood.Excited });
+Check("does not chatter between work windows", Look("excel", ActivityCategory.Productive, 9) is null);
 Check("sleeps at 90 seconds idle", engine.Update(ActivityCategory.Productive, TimeSpan.FromSeconds(90), minute) == Mood.Sleepy);
 var edited = ActivityRules.Parse(ActivityRules.Format([new RuleEntry(false, ActivityCategory.Distracting, "My Game")]));
 Check("saved rules load again", edited.Classify("My Game", "") == ActivityCategory.Distracting);
