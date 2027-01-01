@@ -28,6 +28,11 @@ jobs:
           $shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
           $shot.Save("$pwd/screen.png")
+          # A small copy of the fox's corner, printed into the log so it can be checked.
+          $w = [Math]::Min(480, $b.Width); $h = [Math]::Min(520, $b.Height)
+          $corner = $shot.Clone((New-Object System.Drawing.Rectangle ($b.Width - $w), ($b.Height - $h), $w, $h), $shot.PixelFormat)
+          $corner.Save("$pwd/corner.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          Write-Host ("SHOT:" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/corner.jpg")))
           $crash = "$env:APPDATA\Moti\crash.log"
           if ($app.HasExited -or (Test-Path $crash)) {
             if (Test-Path $crash) { Get-Content $crash }
@@ -36,12 +41,6 @@ jobs:
           }
           Write-Host "Moti is running after 45 seconds."
           Stop-Process $app
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screen
-          path: screen.png
-          if-no-files-found: ignore
       - run: Copy-Item out/Moti.exe out/Jarvis.exe
       - run: gh release create "build-${{ github.run_number }}" out/Moti.exe out/Jarvis.exe --title "Moti build ${{ github.run_number }}" --notes "Download Moti.exe. Jarvis.exe is the same app, kept for automatic updates from older versions."
         env:
