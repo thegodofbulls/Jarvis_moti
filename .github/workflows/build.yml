@@ -15,6 +15,21 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet run --project tests/MOTI.Core.Tests
       - run: dotnet publish src/MOTI.Desktop/MOTI.Desktop.csproj -c Release -r win-x64 -p:Version=1.0.${{ github.run_number }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
+      - name: Start the real app and make sure it stays open
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:APPDATA\Moti" | Out-Null
+          '{"Consented":true,"AskedAutoStart":true,"UserName":"CI"}' | Set-Content "$env:APPDATA\Moti\history.json"
+          $app = Start-Process out/Moti.exe -PassThru
+          Start-Sleep 45
+          $crash = "$env:APPDATA\Moti\crash.log"
+          if ($app.HasExited -or (Test-Path $crash)) {
+            if (Test-Path $crash) { Get-Content $crash }
+            Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2} -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List Message
+            throw "Moti did not stay open."
+          }
+          Write-Host "Moti is running after 45 seconds."
+          Stop-Process $app
       - run: Copy-Item out/Moti.exe out/Jarvis.exe
       - run: gh release create "build-${{ github.run_number }}" out/Moti.exe out/Jarvis.exe --title "Moti build ${{ github.run_number }}" --notes "Download Moti.exe. Jarvis.exe is the same app, kept for automatic updates from older versions."
         env:

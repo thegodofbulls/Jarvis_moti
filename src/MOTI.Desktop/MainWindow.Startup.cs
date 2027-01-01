@@ -15,11 +15,12 @@ public partial class MainWindow
         get
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return key?.GetValue("Jarvis") is not null;
+            return key?.GetValue("Moti") is not null || key?.GetValue("Jarvis") is not null;
         }
         set
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            key.DeleteValue("Jarvis", throwOnMissingValue: false); // The old name.
             if (value) key.SetValue("Moti", $"\"{Environment.ProcessPath}\"");
             else key.DeleteValue("Moti", throwOnMissingValue: false);
         }
