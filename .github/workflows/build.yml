@@ -20,8 +20,14 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force "$env:APPDATA\Moti" | Out-Null
           '{"Consented":true,"AskedAutoStart":true,"UserName":"CI"}' | Set-Content "$env:APPDATA\Moti\history.json"
+          $env:MOTI_SMOKE = "1"
           $app = Start-Process out/Moti.exe -PassThru
           Start-Sleep 45
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
+          $shot.Save("$pwd/screen.png")
           $crash = "$env:APPDATA\Moti\crash.log"
           if ($app.HasExited -or (Test-Path $crash)) {
             if (Test-Path $crash) { Get-Content $crash }
@@ -30,6 +36,12 @@ jobs:
           }
           Write-Host "Moti is running after 45 seconds."
           Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen
+          path: screen.png
+          if-no-files-found: ignore
       - run: Copy-Item out/Moti.exe out/Jarvis.exe
       - run: gh release create "build-${{ github.run_number }}" out/Moti.exe out/Jarvis.exe --title "Moti build ${{ github.run_number }}" --notes "Download Moti.exe. Jarvis.exe is the same app, kept for automatic updates from older versions."
         env:

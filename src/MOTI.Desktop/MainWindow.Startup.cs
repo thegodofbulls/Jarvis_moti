@@ -49,7 +49,7 @@ public partial class MainWindow
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             SystemEvents.SessionSwitch -= OnSessionSwitch;
         };
-        Greet();
+        if (Environment.GetEnvironmentVariable("MOTI_SMOKE") != "1") Greet();
     }
 
     private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
@@ -69,7 +69,7 @@ public partial class MainWindow
         KeepOnScreen();
         Topmost = false;
         Topmost = true;
-        StatusPopup.IsOpen = false;
+        CloseCloud();
         BubbleButtons.Children.Clear();
         BubbleText.Text = Greeting.For(DateTime.Now, _history.UserName);
         Bubble.IsOpen = true;

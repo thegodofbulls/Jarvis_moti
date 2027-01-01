@@ -31,7 +31,7 @@ public partial class MainWindow
             return;
         }
         if (_history.StayPut || DateTime.UtcNow < _nextTrip) return;
-        if (_held || _walking || _updating || Bubble.IsOpen || StatusPopup.IsOpen || _chatWindow is not null) return;
+        if (_held || _walking || _updating || Bubble.IsOpen || CloudOpen) return;
         _ = Leave(TimeSpan.FromMinutes(Random.Shared.Next(3, 7)));
     }
 
@@ -51,7 +51,7 @@ public partial class MainWindow
         var trip = ++_trip;
         _backAt = DateTime.UtcNow + howLong;
         HideBubble();
-        StatusPopup.IsOpen = false;
+        CloseCloud();
 
         _homeLeft = Left;
         var leftEdge = SystemParameters.VirtualScreenLeft;

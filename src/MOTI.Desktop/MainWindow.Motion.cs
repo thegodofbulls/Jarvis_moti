@@ -87,7 +87,7 @@ public partial class MainWindow
 
     private async Task Walk()
     {
-        if (_walking || Bubble.IsOpen || StatusPopup.IsOpen) return;
+        if (_walking || Bubble.IsOpen || CloudOpen) return;
         _walking = true;
         var step = Random.Shared.Next(2) == 0 ? 4 : -4;
         for (var i = 0; i < 14 && !_held && !_away; i++)

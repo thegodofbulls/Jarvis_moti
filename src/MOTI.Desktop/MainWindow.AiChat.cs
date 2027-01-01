@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using MOTI.Core.Companion;
 
 namespace MOTI.Desktop;
@@ -15,103 +14,124 @@ public partial class MainWindow
     private const string ChatUrl = "https://iuqptbbblzbzxcndemoo.supabase.co/functions/v1/chat";
     private static string InviteFile => Path.Combine(DataFolder, "ai.key");
     private readonly List<(string Role, string Content)> _chat = []; // Memory only, gone on exit.
-    private Window? _chatWindow;
+    private CloudWindow _cloud = null!;
+    private bool _expanded;
+    private bool _sending;
+    private string _notice = ""; // A hint or error from the app itself, never sent to the AI.
 
-    private void AiChat_Click(object sender, RoutedEventArgs e)
+    private bool CloudOpen => _cloud.IsVisible;
+
+    private void SetUpCloud()
     {
-        if (_chatWindow is not null)
+        _cloud = new CloudWindow();
+        _cloud.CloseButton.Click += (_, _) => CloseCloud();
+        _cloud.ExpandButton.Click += (_, _) => Expand(!_expanded);
+        _cloud.SendButton.Click += async (_, _) => await SendFromCloud();
+        _cloud.SizeChanged += (_, _) => PlaceCloud();
+    }
+
+    private void AiChat_Click(object sender, RoutedEventArgs e) => OpenCloud(expanded: true);
+
+    private void OpenCloud(bool expanded)
+    {
+        HideBubble();
+        _notice = File.Exists(InviteFile)
+            ? _chat.Count == 0 ? "Hi! What's on your mind?" : ""
+            : "Type your invite code and press Enter.";
+        _cloud.Show();
+        Expand(expanded);
+        _cloud.Activate();
+        _cloud.Input.Focus();
+    }
+
+    private void CloseCloud() => _cloud.Hide();
+
+    private void Expand(bool expanded)
+    {
+        _expanded = expanded;
+        _cloud.Cloud.Width = expanded ? 340 : 250;
+        _cloud.Scroll.MaxHeight = expanded ? 300 : 110;
+        _cloud.Scroll.MinHeight = expanded ? 300 : 0;
+        _cloud.TrackingLabel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        _cloud.ExpandButton.Content = expanded ? "⤡" : "⤢";
+        _cloud.ExpandButton.ToolTip = expanded ? "Make small" : "Expand";
+        ShowChat();
+    }
+
+    /// <summary>Keeps the cloud just above the fox and on the screen.</summary>
+    private void PlaceCloud()
+    {
+        var left = SystemParameters.VirtualScreenLeft;
+        var top = SystemParameters.VirtualScreenTop;
+        var right = left + SystemParameters.VirtualScreenWidth;
+        _cloud.Left = Math.Clamp(Left + Width / 2 - _cloud.ActualWidth / 2, left, Math.Max(left, right - _cloud.ActualWidth));
+        var above = Top + Height - Sprite.Height - _cloud.ActualHeight;
+        _cloud.Top = above >= top ? above : Top + Height;
+    }
+
+    /// <summary>The small cloud shows the latest message; the big one shows them all.</summary>
+    private void ShowChat()
+    {
+        _cloud.Lines.Children.Clear();
+        var messages = _expanded ? _chat : _chat.TakeLast(1).ToList();
+        foreach (var (role, content) in messages) AddLine(content, role == "user");
+        if (_notice.Length > 0) AddLine(_notice, false);
+        _cloud.Scroll.ScrollToEnd();
+    }
+
+    private void AddLine(string text, bool mine) => _cloud.Lines.Children.Add(new Border
+    {
+        Background = mine ? Shade(255, 224, 178) : Shade(246, 238, 226),
+        CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 6, 10, 6),
+        Margin = new Thickness(mine ? 30 : 0, 0, mine ? 0 : 30, 6),
+        HorizontalAlignment = mine ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+        Child = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12 },
+    });
+
+    private async Task SendFromCloud()
+    {
+        var text = _cloud.Input.Text.Trim();
+        if (text.Length == 0 || _sending) return;
+        _cloud.Input.Text = "";
+
+        if (!File.Exists(InviteFile))
         {
-            _chatWindow.Activate();
+            Directory.CreateDirectory(DataFolder);
+            File.WriteAllBytes(InviteFile, ProtectedData.Protect(
+                Encoding.UTF8.GetBytes(text), null, DataProtectionScope.CurrentUser));
+            _notice = "Code saved. Say hello!";
+            ShowChat();
             return;
         }
 
-        var lines = new StackPanel();
-        var scroll = new ScrollViewer { Content = lines, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        void Show(string text, bool mine)
+        _sending = true;
+        _cloud.SendButton.IsEnabled = false;
+        _chat.Add(("user", text));
+        _notice = "...";
+        ShowChat();
+        var (ok, answer) = await SendChat();
+        if (ok)
         {
-            lines.Children.Add(new Border
+            var (words, reminders) = ChatReply.Read(answer, DateTime.Now);
+            foreach (var reminder in reminders)
             {
-                Background = mine ? Shade(210, 230, 255) : Shade(255, 236, 204),
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(8), MaxWidth = 280,
-                Margin = new Thickness(0, 0, 0, 6),
-                HorizontalAlignment = mine ? HorizontalAlignment.Right : HorizontalAlignment.Left,
-                Child = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
-            });
-            scroll.ScrollToEnd();
+                _history.Reminders.Add(reminder);
+                words += $"\n(Reminder set: {reminder.Text}, {reminder.Due:ddd HH:mm})";
+            }
+            if (reminders.Count > 0) SaveHistory();
+            _chat.Add(("assistant", words.Trim()));
+            _notice = "";
+            Act("hop");
         }
-
-        var hasCode = File.Exists(InviteFile);
-        var input = new TextBox { MaxLength = 1000, Padding = new Thickness(4) };
-        var send = new Button { Content = "Send", IsDefault = true, Width = 64, Margin = new Thickness(6, 0, 0, 0) };
-        var bottom = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-        DockPanel.SetDock(send, Dock.Right);
-        bottom.Children.Add(send);
-        bottom.Children.Add(input);
-
-        var note = new TextBlock
+        else
         {
-            Text = "What you type, your name, today's productive minutes and your next task are sent to Google's free Gemini AI. Google may keep them and use them to improve its products, so don't type anything private. Window titles are not sent.",
-            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray, FontSize = 10, Margin = new Thickness(0, 0, 0, 8),
-        };
-        var layout = new DockPanel { Margin = new Thickness(12) };
-        DockPanel.SetDock(note, Dock.Top);
-        DockPanel.SetDock(bottom, Dock.Bottom);
-        layout.Children.Add(note);
-        layout.Children.Add(bottom);
-        layout.Children.Add(scroll);
-
-        foreach (var (role, content) in _chat) Show(content, role == "user");
-        if (!hasCode) Show("Type your invite code and press Send.", false);
-        else if (_chat.Count == 0) Show("Hi! What's on your mind?", false);
-
-        send.Click += async (_, _) =>
-        {
-            var text = input.Text.Trim();
-            if (text.Length == 0) return;
-            input.Text = "";
-
-            if (!File.Exists(InviteFile))
-            {
-                Directory.CreateDirectory(DataFolder);
-                File.WriteAllBytes(InviteFile, ProtectedData.Protect(
-                    Encoding.UTF8.GetBytes(text), null, DataProtectionScope.CurrentUser));
-                Show("Code saved. Say hello!", false);
-                return;
-            }
-
-            send.IsEnabled = false;
-            Show(text, true);
-            _chat.Add(("user", text));
-            var (ok, answer) = await SendChat();
-            if (ok)
-            {
-                var (words, reminders) = ChatReply.Read(answer, DateTime.Now);
-                foreach (var reminder in reminders)
-                {
-                    _history.Reminders.Add(reminder);
-                    words += $"\n(Reminder set: {reminder.Text}, {reminder.Due:ddd HH:mm})";
-                }
-                if (reminders.Count > 0) SaveHistory();
-                answer = words.Trim();
-            }
-            Show(answer, false);
-            if (ok)
-            {
-                _chat.Add(("assistant", answer));
-                Act("hop");
-            }
-            else _chat.RemoveAt(_chat.Count - 1);
-            send.IsEnabled = true;
-        };
-
-        _chatWindow = new Window
-        {
-            Title = $"Chat with {PetName}", Width = 360, Height = 480, Content = layout,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-        };
-        _chatWindow.Closed += (_, _) => _chatWindow = null;
-        _chatWindow.Show();
-        input.Focus();
+            _chat.RemoveAt(_chat.Count - 1);
+            _cloud.Input.Text = text; // Nothing typed is lost.
+            _notice = answer;
+        }
+        _sending = false;
+        _cloud.SendButton.IsEnabled = true;
+        ShowChat();
     }
 
     private async Task<(bool Ok, string Text)> SendChat()

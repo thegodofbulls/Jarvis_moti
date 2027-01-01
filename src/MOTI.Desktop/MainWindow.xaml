@@ -53,21 +53,5 @@
             </Border>
         </Popup>
 
-        <Popup x:Name="StatusPopup" PlacementTarget="{Binding ElementName=Sprite}"
-               Placement="Top" AllowsTransparency="True" StaysOpen="True">
-            <Border Background="#F21B2030" BorderBrush="#553A465B" BorderThickness="1"
-                    CornerRadius="12" Padding="12" Width="180">
-                <StackPanel TextElement.Foreground="#E8EDF5" TextElement.FontFamily="Consolas">
-                    <TextBlock x:Name="LevelLabel" FontWeight="Bold" FontSize="13"/>
-                    <TextBlock x:Name="MoodLabel" FontSize="11" Margin="0,2,0,6"/>
-                    <ProgressBar x:Name="XpBar" Minimum="0" Maximum="100" Height="6"/>
-                    <TextBlock x:Name="XpLabel" FontSize="10" Margin="0,3,0,0"/>
-                    <TextBlock x:Name="MessageLabel" FontSize="10" Foreground="#B9F3D2"
-                               TextWrapping="Wrap" Margin="0,6,0,0"/>
-                    <TextBlock x:Name="TrackingLabel" FontSize="9"
-                               Foreground="#8D9AAF" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                </StackPanel>
-            </Border>
-        </Popup>
     </Grid>
 </Window>

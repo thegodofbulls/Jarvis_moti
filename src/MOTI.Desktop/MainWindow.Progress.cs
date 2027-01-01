@@ -88,7 +88,11 @@ public partial class MainWindow
             _ = ComeBack();
             return;
         }
-        StatusPopup.IsOpen = false;
+        if (CloudOpen)
+        {
+            _cloud.MessageLabel.Text = text; // No bubble over the chat.
+            return;
+        }
         BubbleButtons.Children.Clear();
         _bubbleTimer.Interval = TimeSpan.FromSeconds(8);
         BubbleText.Text = text;

@@ -144,12 +144,12 @@ public partial class MainWindow
             PlaySound(mood.ToString().ToLowerInvariant() is var cue && cue == "focused" ? "happy" : cue);
         _mood = mood;
         Play(held: false);
-        MoodLabel.Text = $"Mood: {_mood}";
+        _cloud.MoodLabel.Text = $"Mood: {_mood}";
     }
 
     private void ShowTracking(string text, bool on)
     {
-        TrackingLabel.Text = text;
+        _cloud.TrackingLabel.Text = text;
         TrackingDot.Fill = on ? Brushes.LimeGreen : Brushes.Gray;
     }
 

@@ -22,7 +22,7 @@ public partial class MainWindow
         _reactionUntil = DateTime.UtcNow.AddSeconds(7);
         _mood = reaction.Face;
         Play(held: false);
-        MoodLabel.Text = $"Mood: {_mood}";
+        _cloud.MoodLabel.Text = $"Mood: {_mood}";
         Say(reaction.Line);
         if (reaction.CategoryChanged)
         {
@@ -40,6 +40,7 @@ public partial class MainWindow
     {
         if (_updating) return;
         SnapBack(); // A question needs him on screen.
+        CloseCloud();
         Say(text);
         foreach (var (label, action) in answers)
         {
@@ -56,7 +57,7 @@ public partial class MainWindow
     {
         var nudge = _chatter.Update(category, idle, elapsed);
         // Never interrupt a focus session, or replace a bubble that is waiting for an answer.
-        if (_session is not null || Bubble.IsOpen || _away) return;
+        if (_session is not null || Bubble.IsOpen || CloudOpen || _away) return;
 
         switch (nudge)
         {

@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SetUpCloud();
 
         var area = SystemParameters.WorkArea;
         MoveTo(WindowPlacement.BottomRight(
@@ -39,7 +40,12 @@ public partial class MainWindow : Window
         _animationTimer.Tick += (_, _) => ShowFrame(_frameIndex + 1);
         Play(held: false);
         UpdateStatus("Drag me anywhere. Right-click for options.");
-        Loaded += (_, _) => StartTracking();
+        Loaded += (_, _) =>
+        {
+            StartTracking();
+            // Used by the build to open the cloud and photograph it.
+            if (Environment.GetEnvironmentVariable("MOTI_SMOKE") == "1") OpenCloud(expanded: false);
+        };
         Closed += (_, _) => SaveHistory();
     }
 
@@ -70,8 +76,7 @@ public partial class MainWindow : Window
         if (e.ClickCount == 2)
         {
             _pressPoint = null;
-            PlaySound("happy");
-            StatusPopup.IsOpen = true;
+            OpenCloud(expanded: true);
             return;
         }
 
@@ -89,7 +94,7 @@ public partial class MainWindow : Window
 
         _pressPoint = null;
         Sprite.ReleaseMouseCapture();
-        StatusPopup.IsOpen = false;
+        CloseCloud();
         Bubble.IsOpen = false;
         Play(held: true);
         try
@@ -113,7 +118,8 @@ public partial class MainWindow : Window
         if (_pressPoint is null) return;
 
         _pressPoint = null;
-        StatusPopup.IsOpen = !StatusPopup.IsOpen;
+        if (CloudOpen) CloseCloud();
+        else OpenCloud(expanded: false);
         PlaySound("click");
     }
 
@@ -133,16 +139,16 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
-        StatusPopup.IsOpen = false;
+        CloseCloud();
         Close();
     }
 
     private void UpdateStatus(string message)
     {
-        LevelLabel.Text = $"{PetName}  •  LVL {Progress.Level} {_stage}";
-        MoodLabel.Text = $"Mood: {_mood}";
-        XpBar.Value = Progress.XpIntoLevel;
-        XpLabel.Text = $"{Progress.XpIntoLevel}/{ExperienceProgress.XpPerLevel} XP";
-        MessageLabel.Text = message;
+        _cloud.LevelLabel.Text = $"{PetName}  •  LVL {Progress.Level} {_stage}";
+        _cloud.MoodLabel.Text = $"Mood: {_mood}";
+        _cloud.XpBar.Value = Progress.XpIntoLevel;
+        _cloud.XpLabel.Text = $"{Progress.XpIntoLevel}/{ExperienceProgress.XpPerLevel} XP";
+        _cloud.MessageLabel.Text = message;
     }
 }
