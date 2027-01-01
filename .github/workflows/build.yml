@@ -29,7 +29,7 @@ jobs:
           [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
           $shot.Save("$pwd/screen.png")
           # A small copy of the fox's corner, printed into the log so it can be checked.
-          $w = [Math]::Min(480, $b.Width); $h = [Math]::Min(520, $b.Height)
+          $w = [Math]::Min(900, $b.Width); $h = [Math]::Min(700, $b.Height)
           $corner = $shot.Clone((New-Object System.Drawing.Rectangle ($b.Width - $w), ($b.Height - $h), $w, $h), $shot.PixelFormat)
           $corner.Save("$pwd/corner.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
           Write-Host ("SHOT:" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/corner.jpg")))

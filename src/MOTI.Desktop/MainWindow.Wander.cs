@@ -8,7 +8,7 @@ namespace MOTI.Desktop;
 /// <summary>
 /// Now and then the fox leaves so he is not distracting: he walks to the side of the screen,
 /// curls up under his tail and fades away. Later he peeks in and walks back.
-/// The tracking dot stays, so it is always visible whether tracking is on. Clicking it calls him.
+/// A little head stays at the edge to call him back, and the tracking dot stays visible.
 /// </summary>
 public partial class MainWindow
 {
@@ -40,7 +40,7 @@ public partial class MainWindow
         if (!_away) _ = Leave(TimeSpan.FromMinutes(5));
     }
 
-    private void Dot_Click(object sender, MouseButtonEventArgs e)
+    private void Head_Click(object sender, MouseButtonEventArgs e)
     {
         if (_away) _ = ComeBack();
     }
@@ -74,7 +74,7 @@ public partial class MainWindow
         }
 
         Sprite.Visibility = Visibility.Hidden;
-        TrackingDot.IsHitTestVisible = true;
+        ShowHead();
     }
 
     private async Task ComeBack()
@@ -82,7 +82,7 @@ public partial class MainWindow
         if (!_away || _returning) return;
         _returning = true;
         var trip = ++_trip;
-        TrackingDot.IsHitTestVisible = false;
+        Head.Visibility = Visibility.Collapsed;
 
         var hidden = _side * Sprite.Width;
         _lift.X = hidden;
@@ -102,6 +102,15 @@ public partial class MainWindow
         SnapBack();
     }
 
+    private void ShowHead()
+    {
+        var frame = SpriteAnimation.For(Mood.Happy, false, _stage)[0];
+        const int size = SpriteAnimation.FrameSize;
+        Head.Source = new CroppedBitmap(_sheet, new Int32Rect(frame.Column * size, frame.Row * size + 1, size, 22));
+        Head.HorizontalAlignment = _side < 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        Head.Visibility = Visibility.Visible;
+    }
+
     /// <summary>Puts him back straight away, ending whatever part of a trip is running.</summary>
     private void SnapBack()
     {
@@ -113,7 +122,7 @@ public partial class MainWindow
         _lift.Y = 0;
         Sprite.Opacity = 1;
         Sprite.Visibility = Visibility.Visible;
-        TrackingDot.IsHitTestVisible = false;
+        Head.Visibility = Visibility.Collapsed;
         Left = _homeLeft;
         KeepOnScreen();
         _nextTrip = NextTripTime();

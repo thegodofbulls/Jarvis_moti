@@ -23,6 +23,7 @@ public partial class MainWindow
         }
         _sessionName = (string)((MenuItem)sender).Tag;
         _session = new FocusSession();
+        _goalSession = false;
         Say($"{_sessionName} session: 30 minutes. Let's go!");
         PlaySound("happy");
     }

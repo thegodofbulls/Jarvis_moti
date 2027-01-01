@@ -57,7 +57,7 @@ public partial class MainWindow
     {
         var nudge = _chatter.Update(category, idle, elapsed);
         // Never interrupt a focus session, or replace a bubble that is waiting for an answer.
-        if (_session is not null || Bubble.IsOpen || CloudOpen || _away) return;
+        if (_session is not null || _goal is not null || Bubble.IsOpen || CloudOpen || _away) return;
 
         switch (nudge)
         {

@@ -84,6 +84,8 @@ public partial class MainWindow
         Heading("General");
         var startup = Add(new CheckBox { Content = "Start with Windows", IsChecked = StartsWithWindows });
         var sounds = Add(new CheckBox { Content = "Sounds", IsChecked = !_history.Muted });
+        Add(new TextBlock { Text = "How pushy about your goals" });
+        var pushy = Add(new ComboBox { ItemsSource = new[] { "Gentle", "Coach", "Strict" }, SelectedItem = Style.ToString() });
         var wander = Add(new CheckBox { Content = "Let him wander off now and then", IsChecked = !_history.StayPut });
         Button("Save", (_, _) =>
         {
@@ -92,6 +94,7 @@ public partial class MainWindow
             _history.Coat = (string)coat.SelectedItem;
             _history.Muted = sounds.IsChecked != true;
             _history.StayPut = wander.IsChecked != true;
+            _history.CoachStyle = (string)pushy.SelectedItem;
             StartsWithWindows = startup.IsChecked == true;
             SaveHistory();
             ApplyProfile();

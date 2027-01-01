@@ -19,6 +19,8 @@
                MouseLeftButtonUp="Sprite_MouseLeftButtonUp">
             <Image.ContextMenu>
                 <ContextMenu>
+                    <MenuItem Header="Plan my day..." Click="Plan_Click"/>
+                    <MenuItem Header="Review my day" Click="Review_Click"/>
                     <MenuItem Header="Start focus session">
                         <MenuItem Header="Work" Tag="Work" Click="Session_Click"/>
                         <MenuItem Header="Study" Tag="Study" Click="Session_Click"/>
@@ -39,9 +41,13 @@
             </Image.ContextMenu>
         </Image>
 
+        <!-- Left at the edge while he is away; click it to call him back. -->
+        <Image x:Name="Head" Width="64" Height="44" Margin="0,0,0,14" Visibility="Collapsed" Cursor="Hand"
+               VerticalAlignment="Bottom" ToolTip="Call me back"
+               RenderOptions.BitmapScalingMode="NearestNeighbor" MouseLeftButtonUp="Head_Click"/>
+
         <Ellipse x:Name="TrackingDot" Width="10" Height="10" Fill="#8D9AAF" Stroke="#1B2030"
-                 HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"
-                 Cursor="Hand" MouseLeftButtonUp="Dot_Click"/>
+                 HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
 
         <Popup x:Name="Bubble" PlacementTarget="{Binding ElementName=Sprite}"
                Placement="Top" AllowsTransparency="True" StaysOpen="True">

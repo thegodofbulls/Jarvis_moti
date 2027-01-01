@@ -20,6 +20,10 @@ public partial class MainWindow
         public List<MOTI.Core.Companion.Reminder> Reminders { get; set; } = [];
         public Dictionary<string, double> ProductiveByDay { get; set; } = [];
         public string Coat { get; set; } = "";
+        public List<MOTI.Core.Companion.Goal> Goals { get; set; } = [];
+        public string GoalsDay { get; set; } = "";
+        public string ReviewedDay { get; set; } = "";
+        public string CoachStyle { get; set; } = "Coach";
         public List<string> Facts { get; set; } = []; // Things he was told to remember.
         public bool Consented { get; set; }
         public bool Muted { get; set; }
@@ -131,6 +135,7 @@ public partial class MainWindow
             Act(_engine.Level > levelBefore ? "hop" : "slump");
         }
         React(sample, category);
+        CoachTick(sample, category, elapsed);
         Chat(category, sample.IdleTime, elapsed);
         ShowTracking($"Tracking: on\n{sample.ProcessName} ({category.ToString().ToLowerInvariant()})\n" +
                      $"{_engine.StageName} (stage {_engine.Level} of 7)", true);

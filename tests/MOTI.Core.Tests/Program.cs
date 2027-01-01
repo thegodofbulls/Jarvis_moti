@@ -140,5 +140,13 @@ Check("reminder on a date", Reminder.TryParseWhen("2027-03-14 09:00", noon, out 
 Check("a past date is refused", !Reminder.TryParseWhen("2026-03-14 09:00", noon, out _));
 Check("chat can remember a fact", ChatReply.Read("Noted.\nREMEMBER|Likes tea", noon) is { Text: "Noted.", Facts: ["Likes tea"] });
 
+var coach = new Coach();
+var min = TimeSpan.FromMinutes(1);
+Check("short drifting is let go", coach.Update(CoachStyle.Coach, ActivityCategory.Distracting, TimeSpan.Zero, min, true) == CoachNudge.None);
+Check("long drifting gets a question", coach.Update(CoachStyle.Coach, ActivityCategory.Distracting, TimeSpan.Zero, min * 3, true) == CoachNudge.Drift);
+Check("check-in while working", coach.Update(CoachStyle.Coach, ActivityCategory.Productive, TimeSpan.Zero, min * 30, true) == CoachNudge.CheckIn);
+coach.Rest(min * 10);
+Check("quiet during a break", coach.Update(CoachStyle.Strict, ActivityCategory.Distracting, TimeSpan.Zero, min * 5, true) == CoachNudge.None);
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
