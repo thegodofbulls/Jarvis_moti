@@ -62,7 +62,7 @@
                     </DockPanel>
                 </Border>
                 <TextBlock x:Name="NoteLabel" FontSize="9" Foreground="#A89684" TextWrapping="Wrap" Margin="2,5,2,0"
-                           Text="Your chat, reminders and what I remember go to Google's free AI, which may keep them. Don't type private things."/>
+                           Text="Your chat, reminders and what I remember go to Google's free AI, which may keep them. Web searches go to Tavily. Don't type private things."/>
                 <TextBlock x:Name="TrackingLabel" FontSize="9" Foreground="#A89684" TextWrapping="Wrap" Margin="2,4,2,0"
                            Visibility="Collapsed"/>
             </StackPanel>
