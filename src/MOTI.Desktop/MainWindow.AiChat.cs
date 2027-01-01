@@ -13,7 +13,7 @@ namespace MOTI.Desktop;
 public partial class MainWindow
 {
     private const string ChatUrl = "https://iuqptbbblzbzxcndemoo.supabase.co/functions/v1/chat";
-    private static readonly string InviteFile = Path.Combine(DataFolder, "ai.key");
+    private static string InviteFile => Path.Combine(DataFolder, "ai.key");
     private readonly List<(string Role, string Content)> _chat = []; // Memory only, gone on exit.
     private Window? _chatWindow;
 

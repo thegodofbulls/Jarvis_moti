@@ -14,7 +14,7 @@ public partial class MainWindow
 {
     private const string LatestRelease =
         "https://api.github.com/repos/thegodofbulls/Jarvis_moti/releases/latest";
-    private static readonly string KeyFile = Path.Combine(DataFolder, "update.key");
+    private static string KeyFile => Path.Combine(DataFolder, "update.key");
     private bool _updating;
 
     private static int CurrentBuild => typeof(MainWindow).Assembly.GetName().Version?.Build ?? 0;

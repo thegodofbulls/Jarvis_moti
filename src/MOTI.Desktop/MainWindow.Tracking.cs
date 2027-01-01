@@ -32,8 +32,8 @@ public partial class MainWindow
 
     private static readonly string DataFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Moti");
-    private static readonly string HistoryFile = Path.Combine(DataFolder, "history.json");
-    private static readonly string RulesFile = Path.Combine(DataFolder, "rules.txt");
+    private static string HistoryFile => Path.Combine(DataFolder, "history.json");
+    private static string RulesFile => Path.Combine(DataFolder, "rules.txt");
 
     private readonly IActivitySource _source = new WindowsActivitySource();
     private readonly DispatcherTimer _trackingTimer = new() { Interval = TimeSpan.FromSeconds(1) };
