@@ -7,7 +7,7 @@ def outline(im):
         for x in range(32):
             if a[x,y] and any(not(0<=x+i<32 and 0<=y+j<32) or not a[x+i,y+j] for i,j in((1,0),(-1,0),(0,1),(0,-1))): out.putpixel((x,y),O)
     return out
-def fox(mood,stage=2,col=0,held=False):
+def fox(mood,stage=2,col=0,held=False,zzz=True):
     im=Image.new('RGBA',(32,32)); low=mood in('sad','sleepy','bored')
     def part(f):
         nonlocal im
@@ -57,7 +57,7 @@ def fox(mood,stage=2,col=0,held=False):
         d.line((3,2,3,6),fill=W); d.line((1,4,5,4),fill=W)
     elif mood=='sad': d.line((14,21,17,21),fill=O); d.point([(13,22),(18,22)],fill=O); d.line((9,17,9,18),fill=(110,180,255,255))
     else: d.line((14,20,17,20),fill=O)
-    if mood=='sleepy': d.line((26,2,29,2),fill=W); d.line((29,2,26,5),fill=W); d.line((26,5,29,5),fill=W)
+    if mood=='sleepy' and zzz: d.line((26,2,29,2),fill=W); d.line((29,2,26,5),fill=W); d.line((26,5,29,5),fill=W)
     for x in(11,18): d.rectangle((x,29,x+2,30),fill=O)
     if mood=='sleepy' and stage!=3:
         part(lambda d:d.polygon([(23,23),(27,27),(24,31),(10,31),(7,28),(12,26),(21,27)],fill=D))
@@ -76,3 +76,27 @@ for stage in range(3):
                 cell.paste(im.crop((0,0,32,29)),(0,dy)); cell.alpha_composite(im.crop((0,28,32,32)),(0,28+(dy if h else 0)))
                 sheet.paste(cell,(col*32,(stage*12+h*6+m)*32))
 sheet.save(sys.argv[1])
+
+def curl(stage,k):
+    # Leaving: 0 tail wrapped in front, 1 tail up over the face, 2 curled into a ball.
+    sit=fox('sleepy',stage,zzz=False)
+    if k==0: return sit
+    im=Image.new('RGBA',(32,32))
+    def part(f):
+        l=Image.new('RGBA',(32,32)); f(ImageDraw.Draw(l)); im.alpha_composite(outline(l))
+    extra=[(5,17),(26,17),(15,12)] if stage==3 else []
+    if k==1:
+        im.alpha_composite(sit.crop((0,0,32,28)),(0,3))
+        for x,y in extra[:2]: part(lambda d:d.ellipse((x-3,y,x+3,y+12),fill=D))
+        part(lambda d:d.polygon([(27,30),(29,22),(24,18),(16,20),(9,19),(5,23),(6,29),(12,31),(22,31)],fill=D))
+        part(lambda d:d.polygon([(9,19),(5,23),(6,28),(11,25),(12,20)],fill=C))
+    else:
+        for x,y in extra: part(lambda d:d.ellipse((x-3,y+4,x+3,y+13),fill=D))
+        part(lambda d:(d.polygon([(8,23),(7,16),(14,21)],fill=G),d.polygon([(23,23),(25,16),(18,21)],fill=G)))
+        part(lambda d:d.ellipse((5,19,27,31),fill=D))
+        part(lambda d:d.polygon([(5,25),(9,21),(17,25),(13,29),(7,29)],fill=C))
+    return im
+out=Image.new('RGBA',(96,96))
+for stage in range(3):
+    for k in range(3): out.paste(curl(stage+1,k),(k*32,stage*32))
+out.save(sys.argv[1].replace('moti-sprites','moti-curl'))

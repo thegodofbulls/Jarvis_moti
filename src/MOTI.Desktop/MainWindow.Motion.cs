@@ -22,7 +22,7 @@ public partial class MainWindow
         _motionTimer.Tick += (_, _) =>
         {
             _motionTimer.Interval = TimeSpan.FromSeconds(Random.Shared.Next(2, 6));
-            if (_held || _paused) return;
+            if (_held || _paused || _away) return;
             Act(_mood switch
             {
                 Mood.Excited => Pick("cheer", "hop", "wiggle", "walk"),
@@ -53,7 +53,7 @@ public partial class MainWindow
 
     private void Act(string move)
     {
-        if (_held) return;
+        if (_held || _away) return;
         switch (move)
         {
             case "hop":
@@ -90,14 +90,14 @@ public partial class MainWindow
         if (_walking || Bubble.IsOpen || StatusPopup.IsOpen) return;
         _walking = true;
         var step = Random.Shared.Next(2) == 0 ? 4 : -4;
-        for (var i = 0; i < 14 && !_held; i++)
+        for (var i = 0; i < 14 && !_held && !_away; i++)
         {
             Left += step;
             _lift.Y = i % 2 == 0 ? -6 : 0;
             await Task.Delay(70);
         }
         _lift.Y = 0;
-        if (!_held) KeepOnScreen();
+        if (!_held && !_away) KeepOnScreen();
         _walking = false;
     }
 }

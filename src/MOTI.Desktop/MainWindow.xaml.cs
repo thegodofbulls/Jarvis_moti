@@ -14,6 +14,9 @@ public partial class MainWindow : Window
     private readonly BitmapImage _original =
         new(new Uri("pack://application:,,,/Assets/moti-sprites.png"));
     private BitmapSource _sheet = null!;
+    private readonly BitmapImage _curlOriginal =
+        new(new Uri("pack://application:,,,/Assets/moti-curl.png"));
+    private BitmapSource _curlSheet = null!;
     private readonly DispatcherTimer _animationTimer = new();
 
     private IReadOnlyList<SpriteFrame> _frames = [];
@@ -31,6 +34,7 @@ public partial class MainWindow : Window
             new ScreenArea(area.Left, area.Top, area.Width, area.Height), Width, Height, 24));
 
         _sheet = _original;
+        _curlSheet = _curlOriginal;
         StartMotion();
         _animationTimer.Tick += (_, _) => ShowFrame(_frameIndex + 1);
         Play(held: false);
@@ -42,6 +46,7 @@ public partial class MainWindow : Window
     private void Play(bool held)
     {
         _held = held;
+        if (_away) return; // The leaving and peeking moves pick their own frames.
         _frames = SpriteAnimation.For(_mood, held, _stage);
         ShowFrame(0);
     }
@@ -61,6 +66,7 @@ public partial class MainWindow : Window
 
     private void Sprite_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (_away) return;
         if (e.ClickCount == 2)
         {
             _pressPoint = null;

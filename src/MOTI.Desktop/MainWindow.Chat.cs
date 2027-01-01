@@ -15,7 +15,7 @@ public partial class MainWindow
     {
         // The title is only compared in memory to notice a new tab.
         var reaction = _reactor.Update($"{sample.ProcessName}|{sample.WindowTitle}", category, sample.Timestamp);
-        if (reaction is null || _held || _updating || sample.IdleTime >= HappinessEngine.SleepAfter) return;
+        if (reaction is null || _away || _held || _updating || sample.IdleTime >= HappinessEngine.SleepAfter) return;
         if (_session is not null && category != ActivityCategory.Distracting) return;
         if (Bubble.IsOpen && BubbleButtons.Children.Count > 0) return; // A question is waiting.
 
@@ -39,6 +39,7 @@ public partial class MainWindow
     private void Ask(string text, params (string Label, Action Do)[] answers)
     {
         if (_updating) return;
+        SnapBack(); // A question needs him on screen.
         Say(text);
         foreach (var (label, action) in answers)
         {
@@ -55,7 +56,7 @@ public partial class MainWindow
     {
         var nudge = _chatter.Update(category, idle, elapsed);
         // Never interrupt a focus session, or replace a bubble that is waiting for an answer.
-        if (_session is not null || Bubble.IsOpen) return;
+        if (_session is not null || Bubble.IsOpen || _away) return;
 
         switch (nudge)
         {
@@ -92,6 +93,11 @@ public partial class MainWindow
     {
         var due = _history.Reminders.FirstOrDefault(r => r.Due <= DateTime.Now);
         if (due is null || _updating || BubbleButtons.Children.Count > 0 && Bubble.IsOpen) return;
+        if (_away)
+        {
+            _ = ComeBack(); // Asked once he has arrived.
+            return;
+        }
 
         PlaySound("excited");
         Act("cheer");

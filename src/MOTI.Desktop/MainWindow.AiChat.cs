@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using MOTI.Core.Companion;
 
 namespace MOTI.Desktop;
 
@@ -49,7 +50,7 @@ public partial class MainWindow
 
         var note = new TextBlock
         {
-            Text = "What you type, your name, today's productive minutes and your next task are sent to Anthropic's AI. Window titles are not.",
+            Text = "What you type, your name, today's productive minutes and your next task are sent to Google's free Gemini AI. Google may keep them and use them to improve its products, so don't type anything private. Window titles are not sent.",
             TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Gray, FontSize = 10, Margin = new Thickness(0, 0, 0, 8),
         };
         var layout = new DockPanel { Margin = new Thickness(12) };
@@ -82,6 +83,17 @@ public partial class MainWindow
             Show(text, true);
             _chat.Add(("user", text));
             var (ok, answer) = await SendChat();
+            if (ok)
+            {
+                var (words, reminders) = ChatReply.Read(answer, DateTime.Now);
+                foreach (var reminder in reminders)
+                {
+                    _history.Reminders.Add(reminder);
+                    words += $"\n(Reminder set: {reminder.Text}, {reminder.Due:ddd HH:mm})";
+                }
+                if (reminders.Count > 0) SaveHistory();
+                answer = words.Trim();
+            }
             Show(answer, false);
             if (ok)
             {
@@ -114,6 +126,7 @@ public partial class MainWindow
                 context = new
                 {
                     pet = PetName,
+                    now = DateTime.Now.ToString("HH:mm"),
                     user = _history.UserName,
                     minutes = (int)(_history.Progress.ProductiveSeconds / 60),
                     task = NextTask?.Text ?? "",

@@ -29,6 +29,7 @@
                     <MenuItem Header="Chat..." Click="AiChat_Click"/>
                     <MenuItem Header="Add a task..." Click="Task_Click"/>
                     <MenuItem Header="My week" Click="Week_Click"/>
+                    <MenuItem Header="Hide for 5 minutes" Click="Hide_Click"/>
                     <MenuItem x:Name="PauseItem" Header="Pause tracking" Click="Pause_Click"/>
                     <MenuItem Header="Settings..." Click="Settings_Click"/>
                     <Separator/>
@@ -38,7 +39,8 @@
         </Image>
 
         <Ellipse x:Name="TrackingDot" Width="10" Height="10" Fill="#8D9AAF" Stroke="#1B2030"
-                 HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"/>
+                 HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                 Cursor="Hand" MouseLeftButtonUp="Dot_Click"/>
 
         <Popup x:Name="Bubble" PlacementTarget="{Binding ElementName=Sprite}"
                Placement="Top" AllowsTransparency="True" StaysOpen="True">

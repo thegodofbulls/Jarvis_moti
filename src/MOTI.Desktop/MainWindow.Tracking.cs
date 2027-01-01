@@ -22,6 +22,7 @@ public partial class MainWindow
         public string Coat { get; set; } = "";
         public bool Consented { get; set; }
         public bool Muted { get; set; }
+        public bool StayPut { get; set; }
         public bool AskedAutoStart { get; set; }
         public string Day { get; set; } = "";
         public double MoodPoints { get; set; }
@@ -90,6 +91,7 @@ public partial class MainWindow
         var elapsed = TimeSpan.FromSeconds(Math.Min(_clock.Elapsed.TotalSeconds, 5));
         _clock.Restart();
         CheckReminders();
+        CheckWander();
 
         if (_paused)
         {
@@ -122,7 +124,7 @@ public partial class MainWindow
 
         mood = UpdateProgress(category, sample.IdleTime, elapsed, mood);
         ShowMood(mood);
-        if (_engine.Level != levelBefore && _session is null && !(Bubble.IsOpen && BubbleButtons.Children.Count > 0))
+        if (_engine.Level != levelBefore && _session is null && !_away && !(Bubble.IsOpen && BubbleButtons.Children.Count > 0))
         {
             Say(HappinessEngine.Explain(_engine.Level, _engine.Level > levelBefore));
             Act(_engine.Level > levelBefore ? "hop" : "slump");
@@ -138,7 +140,7 @@ public partial class MainWindow
     private void ShowMood(Mood mood)
     {
         if (_held || mood == _mood || DateTime.UtcNow < _reactionUntil) return;
-        if (_soundPolicy.ShouldPlay(_mood, mood, DateTimeOffset.Now))
+        if (!_away && _soundPolicy.ShouldPlay(_mood, mood, DateTimeOffset.Now))
             PlaySound(mood.ToString().ToLowerInvariant() is var cue && cue == "focused" ? "happy" : cue);
         _mood = mood;
         Play(held: false);

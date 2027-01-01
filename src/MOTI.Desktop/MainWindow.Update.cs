@@ -164,6 +164,7 @@ public partial class MainWindow
 
     private void ShowProgress(int percent)
     {
+        SnapBack();
         _bubbleTimer.Stop(); // Stays up until the download ends.
         BubbleButtons.Children.Clear();
         BubbleText.Text = $"Downloading update... {percent}%";

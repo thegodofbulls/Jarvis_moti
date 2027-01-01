@@ -15,9 +15,17 @@ public partial class MainWindow
     /// <summary>Applies the saved name and coat colour.</summary>
     private void ApplyProfile()
     {
+        _sheet = Recolour(_original);
+        _curlSheet = Recolour(_curlOriginal);
+        ExitItem.Header = $"Exit {PetName}";
+        Play(_held);
+    }
+
+    private BitmapSource Recolour(BitmapImage image)
+    {
         var coat = Coats.Find(_history.Coat);
         var original = Coats.All[0];
-        var source = new FormatConvertedBitmap(_original, PixelFormats.Bgra32, null, 0);
+        var source = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
         var stride = source.PixelWidth * 4;
         var pixels = new byte[stride * source.PixelHeight];
         source.CopyPixels(pixels, stride, 0);
@@ -29,10 +37,8 @@ public partial class MainWindow
             else if (r == original.ShadeR && g == original.ShadeG && b == original.ShadeB)
                 (pixels[i + 2], pixels[i + 1], pixels[i]) = (coat.ShadeR, coat.ShadeG, coat.ShadeB);
         }
-        _sheet = BitmapSource.Create(source.PixelWidth, source.PixelHeight, 96, 96,
+        return BitmapSource.Create(source.PixelWidth, source.PixelHeight, 96, 96,
             PixelFormats.Bgra32, null, pixels, stride);
-        ExitItem.Header = $"Exit {PetName}";
-        Play(_held);
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
@@ -78,12 +84,14 @@ public partial class MainWindow
         Heading("General");
         var startup = Add(new CheckBox { Content = "Start with Windows", IsChecked = StartsWithWindows });
         var sounds = Add(new CheckBox { Content = "Sounds", IsChecked = !_history.Muted });
+        var wander = Add(new CheckBox { Content = "Let him wander off now and then", IsChecked = !_history.StayPut });
         Button("Save", (_, _) =>
         {
             _history.UserName = userName.Text.Trim();
             _history.PetName = petName.Text.Trim();
             _history.Coat = (string)coat.SelectedItem;
             _history.Muted = sounds.IsChecked != true;
+            _history.StayPut = wander.IsChecked != true;
             StartsWithWindows = startup.IsChecked == true;
             SaveHistory();
             ApplyProfile();

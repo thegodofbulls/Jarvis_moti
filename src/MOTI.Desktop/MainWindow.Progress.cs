@@ -82,6 +82,12 @@ public partial class MainWindow
     private void Say(string text)
     {
         if (_updating) return;
+        if (_away)
+        {
+            _pendingWords = text;
+            _ = ComeBack();
+            return;
+        }
         StatusPopup.IsOpen = false;
         BubbleButtons.Children.Clear();
         _bubbleTimer.Interval = TimeSpan.FromSeconds(8);
