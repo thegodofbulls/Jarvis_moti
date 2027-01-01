@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -13,7 +14,8 @@ public partial class MainWindow
 {
     private const string ChatUrl = "https://iuqptbbblzbzxcndemoo.supabase.co/functions/v1/chat";
     private static string InviteFile => Path.Combine(DataFolder, "ai.key");
-    private readonly List<(string Role, string Content)> _chat = []; // Memory only, gone on exit.
+    private readonly List<(string Role, string Content)> _chat = []; // Saved encrypted on this PC.
+    private static string ChatFile => Path.Combine(DataFolder, "chat.dat");
     private CloudWindow _cloud = null!;
     private bool _expanded;
     private bool _sending;
@@ -24,6 +26,7 @@ public partial class MainWindow
     private void SetUpCloud()
     {
         _cloud = new CloudWindow();
+        LoadChat();
         _cloud.CloseButton.Click += (_, _) => CloseCloud();
         _cloud.ExpandButton.Click += (_, _) => Expand(!_expanded);
         _cloud.SendButton.Click += async (_, _) => await SendFromCloud();
@@ -112,15 +115,22 @@ public partial class MainWindow
         var (ok, answer) = await SendChat();
         if (ok)
         {
-            var (words, reminders) = ChatReply.Read(answer, DateTime.Now);
+            var (words, reminders, facts) = ChatReply.Read(answer, DateTime.Now);
             foreach (var reminder in reminders)
             {
                 _history.Reminders.Add(reminder);
-                words += $"\n(Reminder set: {reminder.Text}, {reminder.Due:ddd HH:mm})";
+                words += $"\n(Reminder set: {reminder.Text}, {Reminder.When(reminder.Due, DateTime.Now)})";
             }
-            if (reminders.Count > 0) SaveHistory();
+            foreach (var fact in facts.Where(f => !_history.Facts.Contains(f)))
+            {
+                _history.Facts.Add(fact);
+                words += $"\n(I'll remember: {fact})";
+            }
+            if (_history.Facts.Count > 30) _history.Facts.RemoveRange(0, _history.Facts.Count - 30);
+            if (reminders.Count > 0 || facts.Count > 0) SaveHistory();
             _chat.Add(("assistant", words.Trim()));
             _notice = "";
+            SaveChat();
             Act("hop");
         }
         else
@@ -142,11 +152,14 @@ public partial class MainWindow
                 File.ReadAllBytes(InviteFile), null, DataProtectionScope.CurrentUser));
             var body = JsonSerializer.Serialize(new
             {
-                messages = _chat.TakeLast(7).Select(m => new { role = m.Role, content = m.Content }),
+                messages = _chat.TakeLast(15).Select(m => new { role = m.Role, content = m.Content }),
                 context = new
                 {
                     pet = PetName,
-                    now = DateTime.Now.ToString("HH:mm"),
+                    now = DateTime.Now.ToString("yyyy-MM-dd HH:mm dddd", CultureInfo.InvariantCulture),
+                    memory = _history.Facts,
+                    reminders = _history.Reminders.OrderBy(r => r.Due).Take(10)
+                        .Select(r => $"{r.Due.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} {r.Text}"),
                     user = _history.UserName,
                     minutes = (int)(_history.Progress.ProductiveSeconds / 60),
                     task = NextTask?.Text ?? "",
@@ -172,6 +185,38 @@ public partial class MainWindow
             or UnauthorizedAccessException or InvalidOperationException)
         {
             return (false, "I couldn't reach the chat server. Check your internet and try again.");
+        }
+    }
+
+    private void SaveChat()
+    {
+        try
+        {
+            if (_chat.Count > 40) _chat.RemoveRange(0, _chat.Count - 40);
+            var json = JsonSerializer.Serialize(_chat.Select(m => new[] { m.Role, m.Content }));
+            Directory.CreateDirectory(DataFolder);
+            File.WriteAllBytes(ChatFile, ProtectedData.Protect(
+                Encoding.UTF8.GetBytes(json), null, DataProtectionScope.CurrentUser));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            // Saved again after the next message.
+        }
+    }
+
+    private void LoadChat()
+    {
+        try
+        {
+            if (!File.Exists(ChatFile)) return;
+            var json = Encoding.UTF8.GetString(ProtectedData.Unprotect(
+                File.ReadAllBytes(ChatFile), null, DataProtectionScope.CurrentUser));
+            foreach (var m in JsonSerializer.Deserialize<string[][]>(json) ?? [])
+                if (m.Length == 2) _chat.Add((m[0], m[1]));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or JsonException)
+        {
+            _chat.Clear(); // A damaged file only loses the old chat.
         }
     }
 }

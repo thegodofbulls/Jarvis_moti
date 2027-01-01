@@ -20,6 +20,7 @@ public partial class MainWindow
         public List<MOTI.Core.Companion.Reminder> Reminders { get; set; } = [];
         public Dictionary<string, double> ProductiveByDay { get; set; } = [];
         public string Coat { get; set; } = "";
+        public List<string> Facts { get; set; } = []; // Things he was told to remember.
         public bool Consented { get; set; }
         public bool Muted { get; set; }
         public bool StayPut { get; set; }

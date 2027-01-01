@@ -80,7 +80,7 @@ public partial class MainWindow
         // Let the hello be read, then ask. A task already waiting is mentioned instead.
         await Task.Delay(TimeSpan.FromSeconds(4));
         if (_updating) return;
-        if (NextTask is { } task) Say($"Still on your list: {task.Text} ({task.Due:HH:mm})");
+        if (NextTask is { } task) Say($"Still on your list: {task.Text} ({Reminder.When(task.Due, DateTime.Now)})");
         else AskForTask("What do you want to get done?", activate: false);
 
         // The network is often not ready the moment the laptop wakes.

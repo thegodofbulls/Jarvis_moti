@@ -132,9 +132,13 @@ Check("reminder in minutes", Reminder.TryParseWhen("20", noon, out var at) && at
 Check("past clock time means tomorrow", Reminder.TryParseWhen("9:00", noon, out at) && at == noon.Date.AddDays(1).AddHours(9));
 Check("nonsense is refused", !Reminder.TryParseWhen("soon", noon, out _));
 
-var (said, asked) = ChatReply.Read("On it!\r\nREMIND|20|Stretch", noon);
+var (said, asked, _) = ChatReply.Read("On it!\r\nREMIND|20|Stretch", noon);
 Check("chat can set a reminder", said == "On it!" && asked is [{ Text: "Stretch" }] && asked[0].Due == noon.AddMinutes(20));
 Check("a broken reminder line is dropped", ChatReply.Read("Hi\nREMIND|soon|x", noon) is { Text: "Hi", Reminders.Count: 0 });
+
+Check("reminder on a date", Reminder.TryParseWhen("2027-03-14 09:00", noon, out at) && at == new DateTime(2027, 3, 14, 9, 0, 0));
+Check("a past date is refused", !Reminder.TryParseWhen("2026-03-14 09:00", noon, out _));
+Check("chat can remember a fact", ChatReply.Read("Noted.\nREMEMBER|Likes tea", noon) is { Text: "Noted.", Facts: ["Likes tea"] });
 
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

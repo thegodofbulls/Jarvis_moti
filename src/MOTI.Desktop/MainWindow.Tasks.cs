@@ -42,8 +42,8 @@ public partial class MainWindow
         }
         Label(heading);
         var task = Input("", 80);
-        Label("When should I remind you? Minutes (30) or a time (15:30)");
-        var when = Input("30", 5);
+        Label("When should I remind you? Minutes (30), a time (15:30) or a date (2027-03-14 09:00)");
+        var when = Input("30", 16);
 
         var save = new Button { Content = "Remind me", IsDefault = true, Padding = new Thickness(12, 4, 12, 4) };
         var later = new Button { Content = "Not now", IsCancel = true, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(8, 0, 0, 0) };
@@ -70,14 +70,14 @@ public partial class MainWindow
         {
             if (task.Text.Trim().Length == 0 || !Reminder.TryParseWhen(when.Text, DateTime.Now, out var due))
             {
-                MessageBox.Show("Type your task, and minutes (30) or a time (15:30).", PetName);
+                MessageBox.Show("Type your task, and minutes (30) a time (15:30) or a date (2027-03-14 09:00).", PetName);
                 return;
             }
             if (name is not null) _history.UserName = name.Text.Trim();
             _history.Reminders.Add(new Reminder { Text = task.Text.Trim(), Due = due });
             SaveHistory();
             dialog.Close();
-            Say($"Got it. I'll remind you at {due:HH:mm}.");
+            Say($"Got it. I'll remind you at {Reminder.When(due, DateTime.Now)}.");
             PlaySound("happy");
         };
         later.Click += (_, _) => dialog.Close();
