@@ -17,7 +17,8 @@ Deno.serve(async (req) => {
     .filter((m: any) => m.parts[0].text.trim());
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (!messages.length || messages.at(-1).role !== "user") return reply(400, { error: "Nothing to answer." });
-  const key = Deno.env.get("GEMINI_API_KEY")?.trim();
+  // Any secret with "gemini" in its name counts, so a differently typed name still works.
+  const key = (Deno.env.get("GEMINI_API_KEY") ?? Object.entries(Deno.env.toObject()).find(([name]) => /gemini/i.test(name))?.[1])?.trim();
   if (!key) return reply(503, { error: "The AI key has not been added to the server yet." });
 
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code))), (b) => b.toString(16).padStart(2, "0")).join("");
