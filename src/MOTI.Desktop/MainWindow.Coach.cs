@@ -13,87 +13,92 @@ public partial class MainWindow
     private readonly Coach _coach = new();
     private Goal? _goal; // The one being worked on.
     private bool _goalSession;
-    private Window? _planWindow;
 
     private CoachStyle Style => Enum.TryParse<CoachStyle>(_history.CoachStyle, out var style) ? style : CoachStyle.Coach;
     private bool PlannedToday => _history.GoalsDay == Today;
 
-    private void Plan_Click(object sender, RoutedEventArgs e) => OpenPlan(activate: true);
-
-    private void OpenPlan(bool activate)
+    private void Plan_Click(object sender, RoutedEventArgs e)
     {
-        if (_planWindow is not null)
-        {
-            _planWindow.Activate();
-            return;
-        }
+        StartPlan();
+        _cloud.Activate();
+        _cloud.Input.Focus();
+    }
 
+    private void StartPlan()
+    {
         // A new day keeps only what was not finished.
         if (!PlannedToday) _history.Goals.RemoveAll(g => g.Done);
-
-        var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock
-        {
-            Text = "What are the 1 to 3 things that matter today?",
-            FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap,
-        });
-        var rows = new List<(Goal Goal, TextBox Text, TextBox Step, CheckBox Done)>();
-        var window = new Window
-        {
-            Title = $"{PetName}: today", Width = 360, SizeToContent = SizeToContent.Height,
-            ResizeMode = ResizeMode.NoResize, ShowActivated = activate,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Content = panel,
-        };
-
-        void Save()
-        {
-            foreach (var (goal, text, step, done) in rows)
+        if (string.IsNullOrWhiteSpace(_history.UserName))
+            Talk("First, what should I call you?", name =>
             {
-                goal.Text = text.Text.Trim();
-                goal.FirstStep = step.Text.Trim();
-                goal.Done = done.IsChecked == true && goal.Text.Length > 0;
-            }
-            _history.Goals = rows.Select(r => r.Goal).Where(g => g.Text.Length > 0).ToList();
-            if (_goal is not null && (_goal.Done || !_history.Goals.Contains(_goal))) _goal = null;
-            if (_history.Goals.Count > 0) _history.GoalsDay = Today;
-            SaveHistory();
-        }
-
-        for (var i = 0; i < 3; i++)
-        {
-            var goal = i < _history.Goals.Count ? _history.Goals[i] : new Goal();
-            var text = new TextBox { Text = goal.Text, MaxLength = 80, Padding = new Thickness(4) };
-            var step = new TextBox { Text = goal.FirstStep, MaxLength = 100, Padding = new Thickness(4), FontSize = 11 };
-            var done = new CheckBox { Content = "Done", IsChecked = goal.Done, VerticalAlignment = VerticalAlignment.Center };
-            var start = new Button { Content = "Start", Padding = new Thickness(12, 2, 12, 2), Margin = new Thickness(0, 0, 12, 0) };
-            start.Click += (_, _) =>
-            {
-                if (text.Text.Trim().Length == 0) return;
-                done.IsChecked = false;
-                Save();
-                window.Close();
-                StartGoal(goal);
-            };
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-            actions.Children.Add(start);
-            actions.Children.Add(done);
-
-            panel.Children.Add(new TextBlock { Text = $"{i + 1}.", Margin = new Thickness(0, 10, 0, 2) });
-            panel.Children.Add(text);
-            panel.Children.Add(new TextBlock { Text = "First 10-minute step (optional)", FontSize = 10, Foreground = Brushes.Gray, Margin = new Thickness(0, 3, 0, 1) });
-            panel.Children.Add(step);
-            panel.Children.Add(actions);
-            rows.Add((goal, text, step, done));
-        }
-
-        var save = new Button { Content = "Save plan", IsDefault = true, Margin = new Thickness(0, 14, 0, 0), Padding = new Thickness(8, 4, 8, 4) };
-        save.Click += (_, _) => { Save(); window.Close(); };
-        panel.Children.Add(save);
-        window.Closed += (_, _) => _planWindow = null;
-        _planWindow = window;
-        window.Show();
+                _history.UserName = name.Length > 24 ? name[..24] : name;
+                SaveHistory();
+                StartPlan();
+            }, ("Skip", () => PlanGoals()));
+        else PlanGoals();
     }
+
+    private void PlanGoals()
+    {
+        if (_history.Goals.Count == 0) AskGoal("What's the one thing that matters most today?");
+        else ShowPlan();
+    }
+
+    private void AskGoal(string question) => Talk(question, AddGoal, ("Not today", () => EndTalk("Okay. Just say when.")));
+
+    private void AddGoal(string text)
+    {
+        var goal = new Goal { Text = text.Length > 80 ? text[..80] : text };
+        _history.Goals.Add(goal);
+        _history.GoalsDay = Today;
+        SaveHistory();
+        Talk("Nice. What's the first 10-minute step?",
+            step =>
+            {
+                goal.FirstStep = step.Length > 100 ? step[..100] : step;
+                SaveHistory();
+                AskMore();
+            },
+            ("Skip", AskMore));
+    }
+
+    private void AskMore()
+    {
+        var first = _history.Goals.FirstOrDefault(g => !g.Done);
+        if (first is null) return;
+        var start = ("Let's start", (Action)(() => { EndTalk(); StartGoal(first); }));
+        var later = ("Later", (Action)(() => EndTalk("I'll keep it ready.")));
+        if (_history.Goals.Count < 3) Talk("Anything else today? Type it, or we start.", AddGoal, start, later);
+        else Talk($"That's three. Start with '{first.Text}'?", null, start, later);
+    }
+
+    private void ShowPlan()
+    {
+        _history.GoalsDay = Today;
+        var list = string.Join("\n", _history.Goals.Select(g => $"{(g.Done ? "✔" : "○")} {g.Text}"));
+        var choices = _history.Goals.Where(g => !g.Done)
+            .Select(g => (g.Text.Length > 24 ? g.Text[..24] + "…" : g.Text, (Action)(() => AboutGoal(g))))
+            .ToList();
+        if (_history.Goals.Count < 3) choices.Add(("Add another", () => AskGoal("What else matters today?")));
+        choices.Add(("New plan", () =>
+        {
+            _history.Goals.Clear();
+            _goal = null;
+            PlanGoals();
+        }));
+        Talk($"Here's today:\n{list}\nPick one.", null, choices.ToArray());
+    }
+
+    private void AboutGoal(Goal goal) => Talk($"'{goal.Text}': what shall we do?", null,
+        ("Start", () => { EndTalk(); StartGoal(goal); }),
+        ("It's done", () => { EndTalk(); Finish(goal); }),
+        ("Remove it", () =>
+        {
+            _history.Goals.Remove(goal);
+            if (_goal == goal) _goal = null;
+            SaveHistory();
+            PlanGoals();
+        }));
 
     private void StartGoal(Goal goal)
     {
@@ -113,7 +118,7 @@ public partial class MainWindow
 
     private void CoachTick(ActivitySample sample, ActivityCategory category, TimeSpan elapsed)
     {
-        var busy = _held || _updating || CloudOpen || _planWindow is not null || (Bubble.IsOpen && BubbleButtons.Children.Count > 0);
+        var busy = _held || _updating || CloudOpen || (Bubble.IsOpen && BubbleButtons.Children.Count > 0);
 
         if (DateTime.Now.Hour >= 18 && PlannedToday && _history.ReviewedDay != Today && !busy)
         {
@@ -191,9 +196,9 @@ public partial class MainWindow
             .OrderByDescending(a => a.Value).Take(4)
             .Select(a => $"{a.Key}: {a.Value / 60:0} min") ?? [];
         var productive = _history.ProductiveByDay.GetValueOrDefault(Today) / 60;
-        MessageBox.Show(
+        Talk(
             $"{goals}\n\nProductive time: {productive:0} min\n\nWhere your time went:\n{string.Join("\n", apps)}\n\n" +
             "Anything unfinished will be waiting in tomorrow's plan.",
-            $"{PetName}: your day");
+            null, ("Thanks", () => EndTalk("See you. Rest well.")));
     }
 }

@@ -1,89 +1,105 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using MOTI.Core.Companion;
 
 namespace MOTI.Desktop;
 
+/// <summary>
+/// He asks one question at a time in his cloud. Nothing said here goes to the AI or leaves the PC.
+/// </summary>
 public partial class MainWindow
 {
-    private Window? _taskWindow;
+    private readonly List<(string Text, bool Mine)> _talk = [];
+    private readonly DispatcherTimer _talkTimer = new() { Interval = TimeSpan.FromMinutes(2) };
+    private bool _talking;
+    private Action<string>? _answer; // What to do with typed words, if typing is expected.
 
     /// <summary>The task whose reminder comes next, if any.</summary>
     private Reminder? NextTask => _history.Reminders.OrderBy(r => r.Due).FirstOrDefault();
 
-    private void Task_Click(object sender, RoutedEventArgs e) => AskForTask("What do you want to get done?", activate: true);
-
-    private void AskForTask(string heading, bool activate)
+    /// <summary>Asks a question. It never takes the keyboard away from what you are typing.</summary>
+    private void Talk(string question, Action<string>? onText, params (string Label, Action Do)[] choices)
     {
-        if (_taskWindow is not null)
-        {
-            _taskWindow.Activate();
-            return;
-        }
+        if (_updating) return;
+        SnapBack();
+        HideBubble();
+        if (!_talking) _talk.Clear();
+        _talking = true;
+        _talk.Add((question, false));
+        _answer = onText;
 
-        var panel = new StackPanel { Margin = new Thickness(16) };
-        void Label(string text) => panel.Children.Add(new TextBlock
+        _cloud.Choices.Children.Clear();
+        foreach (var (label, action) in choices)
         {
-            Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 3),
-        });
-        TextBox Input(string text, int max)
-        {
-            var box = new TextBox { Text = text, MaxLength = max, Padding = new Thickness(4) };
-            panel.Children.Add(box);
-            return box;
-        }
-
-        var needsName = string.IsNullOrWhiteSpace(_history.UserName);
-        TextBox? name = null;
-        if (needsName)
-        {
-            Label("First, what should I call you?");
-            name = Input("", 24);
-        }
-        Label(heading);
-        var task = Input("", 80);
-        Label("When should I remind you? Minutes (30), a time (15:30) or a date (2027-03-14 09:00)");
-        var when = Input("30", 16);
-
-        var save = new Button { Content = "Remind me", IsDefault = true, Padding = new Thickness(12, 4, 12, 4) };
-        var later = new Button { Content = "Not now", IsCancel = true, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(8, 0, 0, 0) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-        buttons.Children.Add(save);
-        buttons.Children.Add(later);
-        panel.Children.Add(buttons);
-
-        var area = SystemParameters.WorkArea;
-        var dialog = new Window
-        {
-            Title = PetName, Content = panel, Width = 320, SizeToContent = SizeToContent.Height,
-            ResizeMode = ResizeMode.NoResize, Topmost = true,
-            ShowActivated = activate, // Never steals your typing when he asks on his own.
-            WindowStartupLocation = WindowStartupLocation.Manual,
-        };
-        // Opens beside the pet's corner.
-        dialog.Loaded += (_, _) =>
-        {
-            dialog.Left = Math.Max(area.Left, area.Right - dialog.ActualWidth - 170);
-            dialog.Top = Math.Max(area.Top, area.Bottom - dialog.ActualHeight - 30);
-        };
-        save.Click += (_, _) =>
-        {
-            if (task.Text.Trim().Length == 0 || !Reminder.TryParseWhen(when.Text, DateTime.Now, out var due))
+            var button = new Button
             {
-                MessageBox.Show("Type your task, and minutes (30) a time (15:30) or a date (2027-03-14 09:00).", PetName);
-                return;
-            }
-            if (name is not null) _history.UserName = name.Text.Trim();
-            _history.Reminders.Add(new Reminder { Text = task.Text.Trim(), Due = due });
+                Content = label, Background = Shade(255, 224, 178),
+                Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(10, 4, 10, 4),
+            };
+            button.Click += (_, _) =>
+            {
+                _talk.Add((label, true));
+                _answer = null;
+                _cloud.Choices.Children.Clear();
+                action();
+            };
+            _cloud.Choices.Children.Add(button);
+        }
+
+        _cloud.Show();
+        Expand(false);
+        PlaceCloud();
+        _talkTimer.Stop();
+        _talkTimer.Start();
+    }
+
+    /// <summary>Ends the conversation, with an optional last word in a speech bubble.</summary>
+    private void EndTalk(string lastWord = "")
+    {
+        CloseCloud();
+        if (lastWord.Length > 0) Say(lastWord);
+    }
+
+    private void ResetTalk()
+    {
+        _talking = false;
+        _answer = null;
+        _talkTimer.Stop();
+        _cloud.Choices.Children.Clear();
+        _cloud.Input.Text = "";
+    }
+
+    /// <summary>A question left unanswered does not sit on the screen for ever.</summary>
+    private void TalkTimedOut(object? sender, EventArgs e)
+    {
+        if (_talking && !_cloud.IsActive && _cloud.Input.Text.Length == 0) CloseCloud();
+    }
+
+    private void Task_Click(object sender, RoutedEventArgs e)
+    {
+        Talk("What should I remind you about?", AskWhen, ("Never mind", () => EndTalk()));
+        _cloud.Activate();
+        _cloud.Input.Focus();
+    }
+
+    private void AskWhen(string task)
+    {
+        void Set(DateTime due)
+        {
+            _history.Reminders.Add(new Reminder { Text = task.Length > 80 ? task[..80] : task, Due = due });
             SaveHistory();
-            dialog.Close();
-            Say($"Got it. I'll remind you at {Reminder.When(due, DateTime.Now)}.");
+            EndTalk($"Got it. I'll remind you at {Reminder.When(due, DateTime.Now)}.");
             PlaySound("happy");
-        };
-        later.Click += (_, _) => dialog.Close();
-        dialog.Closed += (_, _) => _taskWindow = null;
-        _taskWindow = dialog;
-        dialog.Show();
-        if (activate) (name ?? task).Focus();
+        }
+
+        Talk("When? Type minutes (45), a time (15:30) or a date (2027-03-14 09:00).",
+            text =>
+            {
+                if (Reminder.TryParseWhen(text, DateTime.Now, out var due)) Set(due);
+                else AskWhen(task);
+            },
+            ("In 30 min", () => Set(DateTime.Now.AddMinutes(30))),
+            ("In 1 hour", () => Set(DateTime.Now.AddHours(1))));
     }
 }

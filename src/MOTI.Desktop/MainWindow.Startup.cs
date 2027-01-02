@@ -80,7 +80,7 @@ public partial class MainWindow
         // Let the hello be read, then ask. A task already waiting is mentioned instead.
         await Task.Delay(TimeSpan.FromSeconds(4));
         if (_updating) return;
-        if (!PlannedToday) OpenPlan(activate: false);
+        if (!PlannedToday) StartPlan();
         else if (_history.Goals.FirstOrDefault(g => !g.Done) is { } goal)
             Ask($"Ready for '{goal.Text}'?", ("Start", () => StartGoal(goal)), ("Later", () => { }));
         else if (NextTask is { } task) Say($"Still on your list: {task.Text} ({Reminder.When(task.Due, DateTime.Now)})");

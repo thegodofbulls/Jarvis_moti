@@ -15,6 +15,7 @@ public partial class MainWindow
     private const string ChatUrl = "https://iuqptbbblzbzxcndemoo.supabase.co/functions/v1/chat";
     private static string InviteFile => Path.Combine(DataFolder, "ai.key");
     private readonly List<(string Role, string Content)> _chat = []; // Saved encrypted on this PC.
+    private const string ChatNote = "Your chat, reminders and what I remember go to Google's free AI, which may keep them. Web searches go to Tavily. Don't type private things.";
     private static string ChatFile => Path.Combine(DataFolder, "chat.dat");
     private CloudWindow _cloud = null!;
     private bool _expanded;
@@ -30,6 +31,7 @@ public partial class MainWindow
         _cloud.CloseButton.Click += (_, _) => CloseCloud();
         _cloud.ExpandButton.Click += (_, _) => Expand(!_expanded);
         _cloud.SendButton.Click += async (_, _) => await SendFromCloud();
+        _talkTimer.Tick += TalkTimedOut;
         _cloud.SizeChanged += (_, _) => PlaceCloud();
     }
 
@@ -38,22 +40,28 @@ public partial class MainWindow
     private void OpenCloud(bool expanded)
     {
         HideBubble();
+        ResetTalk();
         _notice = File.Exists(InviteFile)
             ? _chat.Count == 0 ? "Hi! What's on your mind?" : ""
             : "Type your invite code and press Enter.";
         _cloud.Show();
         Expand(expanded);
+        PlaceCloud();
         _cloud.Activate();
         _cloud.Input.Focus();
     }
 
-    private void CloseCloud() => _cloud.Hide();
+    private void CloseCloud()
+    {
+        ResetTalk();
+        _cloud.Hide();
+    }
 
     private void Expand(bool expanded)
     {
         _expanded = expanded;
         _cloud.Cloud.Width = expanded ? 340 : 250;
-        _cloud.Scroll.MaxHeight = expanded ? 300 : 110;
+        _cloud.Scroll.MaxHeight = expanded ? 300 : _talking ? 240 : 110;
         _cloud.Scroll.MinHeight = expanded ? 300 : 0;
         _cloud.TrackingLabel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         _cloud.ExpandButton.Content = expanded ? "⤡" : "⤢";
@@ -76,9 +84,18 @@ public partial class MainWindow
     private void ShowChat()
     {
         _cloud.Lines.Children.Clear();
-        var messages = _expanded ? _chat : _chat.TakeLast(1).ToList();
-        foreach (var (role, content) in messages) AddLine(content, role == "user");
-        if (_notice.Length > 0) AddLine(_notice, false);
+        _cloud.InputBox.Visibility = !_talking || _answer is not null ? Visibility.Visible : Visibility.Collapsed;
+        _cloud.NoteLabel.Text = _talking ? "This stays on your PC." : ChatNote;
+        if (_talking)
+        {
+            // The last exchange is enough; the question is at the bottom.
+            foreach (var (text, mine) in _talk.TakeLast(_expanded ? 20 : 2)) AddLine(text, mine);
+        }
+        else
+        {
+            foreach (var (role, content) in _expanded ? _chat : _chat.TakeLast(1).ToList()) AddLine(content, role == "user");
+            if (_notice.Length > 0) AddLine(_notice, false);
+        }
         _cloud.Scroll.ScrollToEnd();
     }
 
@@ -96,6 +113,16 @@ public partial class MainWindow
         var text = _cloud.Input.Text.Trim();
         if (text.Length == 0 || _sending) return;
         _cloud.Input.Text = "";
+
+        if (_talking)
+        {
+            if (_answer is not { } answerWith) return;
+            _talk.Add((text, true));
+            _answer = null;
+            _cloud.Choices.Children.Clear();
+            answerWith(text);
+            return;
+        }
 
         if (!File.Exists(InviteFile))
         {

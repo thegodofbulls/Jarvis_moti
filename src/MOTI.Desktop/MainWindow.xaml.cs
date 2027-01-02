@@ -45,8 +45,8 @@ public partial class MainWindow : Window
             StartTracking();
             // Used by the build to open the cloud and photograph it.
             if (Environment.GetEnvironmentVariable("MOTI_SMOKE") != "1") return;
-            OpenPlan(activate: false);
-            _ = Leave(TimeSpan.FromMinutes(5));
+            _history.UserName = "CI";
+            StartPlan();
         };
         Closed += (_, _) => SaveHistory();
     }
