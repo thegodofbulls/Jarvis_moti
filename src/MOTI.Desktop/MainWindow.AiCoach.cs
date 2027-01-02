@@ -12,32 +12,41 @@ public partial class MainWindow
 {
     private bool _nudging;
 
-    private bool AiReady => _history.AiCoach && File.Exists(InviteFile);
+    private bool AiReady => !_history.AiOff && _history.AiTold && File.Exists(InviteFile);
 
-    private void OfferAi(Action then)
+    /// <summary>Before anything is sent: one notice, and the code if he does not have it yet.</summary>
+    private void WakeUp(Action then)
     {
-        void Answer(bool yes)
-        {
-            _history.AiCoach = yes;
-            _history.AiAsked = true;
-            SaveHistory();
-            then();
-        }
-        Talk("Want me to guide you? With AI I suggest steps and help when you're stuck, and your goals go to Google, which may keep them. Without it I only ask fixed questions.",
-            null, ("Yes, guide me", () => Answer(true)), ("No, just ask me", () => Answer(false)));
+        if (_history.AiOff) then();
+        else if (!File.Exists(InviteFile))
+            Talk("*sniffs* I need your invite code before I can think properly. Type it here.",
+                code =>
+                {
+                    SaveCode(code);
+                    WakeUp(then);
+                },
+                ("Later", then));
+        else if (!_history.AiTold)
+            Talk("*ears up* One thing first: what you tell me goes to Google's AI so I can think, and Google may keep it. Keep secrets out. You can switch this off in Settings.",
+                null, ("Got it", () =>
+                {
+                    _history.AiTold = true;
+                    SaveHistory();
+                    then();
+                }));
+        else then();
     }
 
-    /// <summary>Help with a goal that is already on the list, then start it.</summary>
-    private void Guide(Goal goal)
+    /// <summary>Starts a goal, finding a first step together if it has none.</summary>
+    private void Begin(Goal goal)
     {
-        void Begin()
+        void Go()
         {
             EndTalk();
             StartGoal(goal);
         }
-        if (AiReady) _ = SuggestSteps(goal, "", Begin);
-        else if (File.Exists(InviteFile)) OfferAi(() => { if (AiReady) Guide(goal); else AskStepMyself(goal, "What's the first 10-minute step?", Begin); });
-        else AskStepMyself(goal, "What's the first 10-minute step? (For AI help, open Chat and enter your invite code.)", Begin);
+        if (goal.FirstStep.Length == 0 && AiReady) _ = SuggestSteps(goal, "", Go);
+        else Go();
     }
 
     private string App(ActivitySample sample) => _history.AiApps ? $" (app in front: {sample.ProcessName})" : "";
@@ -53,7 +62,7 @@ public partial class MainWindow
     /// <summary>Shows that he is thinking, and reports whether the person is still waiting for him.</summary>
     private int Thinking(string skip, Action onSkip)
     {
-        Talk("Let me think...", null, (skip, onSkip));
+        Talk("*tilts head* Let me think...", null, (skip, onSkip));
         return _turn;
     }
 
@@ -68,7 +77,7 @@ public partial class MainWindow
         if (ok && question.Length > 0 && detail.Length == 0)
             Talk(question, more => _ = SuggestSteps(goal, more, next), ("Skip", next));
         else if (ok && steps.Count > 0)
-            OfferSteps(goal, say.Length > 0 ? say : "Where shall we start? Tap one or type your own.", steps, next);
+            OfferSteps(goal, say.Length > 0 ? say : "*sniffs around* Where shall we pounce first? Tap one, or tell me yours.", steps, next);
         else AskStepMyself(goal, (ok ? "" : say + " ") + "What's the first 10-minute step?", next);
     }
 
@@ -96,9 +105,9 @@ public partial class MainWindow
             StuckScript(goal);
             return;
         }
-        if (say.Length == 0) say = "Try one of these.";
+        if (say.Length == 0) say = "Try one of these little bites.";
         if (steps.Count > 0) OfferSteps(goal, say, steps, () => EndTalk($"Go: {goal.FirstStep}"));
-        else Talk(say, more => _ = Unstick(goal, more), ("Got it", () => EndTalk("You've got this.")));
+        else Talk(say, more => _ = Unstick(goal, more), ("Got it", () => EndTalk("*tail up* You've got this.")));
     }
 
     private async Task CoachSays(Goal goal, string prompt, string fallback)
@@ -124,7 +133,7 @@ public partial class MainWindow
             $"Day review. Goals (✔ done, ○ open):\n{goals}\nProductive minutes: {minutes:0}. {apps}\n" +
             "In two sentences: what went well, and one thing to try tomorrow.");
         if (ok && say.Length > 0 && turn == _turn)
-            Talk(say, null, ("Thanks", () => EndTalk("See you. Rest well.")));
+            Talk(say, null, ("Thanks", () => EndTalk("*curls up* Rest well. Same den tomorrow.")));
     }
 
     /// <summary>The chat noticed something to do; it is added only if the user taps it.</summary>

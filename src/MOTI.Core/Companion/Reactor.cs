@@ -32,14 +32,14 @@ public sealed class Reactor
         var (face, lines) = (category, changed) switch
         {
             (ActivityCategory.Productive, true) when previous is not null =>
-                (Mood.Excited, new[] { "Yes! Back to work!", "There you are. Let's go!", "Work mode on!" }),
+                (Mood.Excited, new[] { "*tail up* Back on the trail!", "There you are. Let's go!", "Hunting mode on!" }),
             (ActivityCategory.Productive, _) =>
-                (Mood.Happy, new[] { "Good choice.", "I like this one.", "Keep at it!" }),
+                (Mood.Happy, new[] { "*nods* Good trail.", "I like this one.", "Keep at it!" }),
             (ActivityCategory.Distracting, true) =>
-                (Mood.Bored, new[] { "Uh-oh. Quick break?", "Hmm, wandering off?", "Don't get lost in there..." }),
+                (Mood.Bored, new[] { "*ears twitch* Quick break?", "Sniffing off somewhere?", "Don't get lost in there..." }),
             (ActivityCategory.Distracting, _) =>
-                (Mood.Bored, new[] { "Still scrolling?", "One more, then back?" }),
-            _ => (Mood.Happy, new[] { "Ooh, what's this?", "I'm watching with you.", "New window!" }),
+                (Mood.Bored, new[] { "Still scrolling, hm?", "One more, then back?" }),
+            _ => (Mood.Happy, new[] { "*sniff* Ooh, what's this?", "Curious...", "New den!" }),
         };
         return new Reaction(face, lines[_turn++ % lines.Length], changed);
     }

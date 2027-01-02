@@ -42,7 +42,7 @@ public partial class MainWindow
         HideBubble();
         ResetTalk();
         _notice = File.Exists(InviteFile)
-            ? _chat.Count == 0 ? "Hi! What's on your mind?" : ""
+            ? _chat.Count == 0 ? "*ears up* What's on your mind?" : ""
             : "Type your invite code and press Enter.";
         _cloud.Show();
         Expand(expanded);
@@ -85,7 +85,7 @@ public partial class MainWindow
     {
         _cloud.Lines.Children.Clear();
         _cloud.InputBox.Visibility = !_talking || _answer is not null ? Visibility.Visible : Visibility.Collapsed;
-        _cloud.NoteLabel.Text = _talking ? "This stays on your PC." : ChatNote;
+        _cloud.NoteLabel.Text = !_talking ? ChatNote : AiReady ? "Your goals go to Google's AI so I can help." : "This stays on your PC.";
         if (_talking)
         {
             // The last exchange is enough; the question is at the bottom.
@@ -108,6 +108,13 @@ public partial class MainWindow
         Child = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12 },
     });
 
+    private static void SaveCode(string code)
+    {
+        Directory.CreateDirectory(DataFolder);
+        File.WriteAllBytes(InviteFile, ProtectedData.Protect(
+            Encoding.UTF8.GetBytes(code.Trim()), null, DataProtectionScope.CurrentUser));
+    }
+
     private async Task SendFromCloud()
     {
         var text = _cloud.Input.Text.Trim();
@@ -117,7 +124,7 @@ public partial class MainWindow
         if (_talking)
         {
             if (_answer is not { } answerWith) return;
-            _talk.Add((text, true));
+            _talk.Add((_talk[^1].Text.Contains("invite code") ? "••••••" : text, true));
             _answer = null;
             _cloud.Choices.Children.Clear();
             answerWith(text);
@@ -126,9 +133,7 @@ public partial class MainWindow
 
         if (!File.Exists(InviteFile))
         {
-            Directory.CreateDirectory(DataFolder);
-            File.WriteAllBytes(InviteFile, ProtectedData.Protect(
-                Encoding.UTF8.GetBytes(text), null, DataProtectionScope.CurrentUser));
+            SaveCode(text);
             _notice = "Code saved. Say hello!";
             ShowChat();
             return;
@@ -190,7 +195,7 @@ public partial class MainWindow
                     pet = PetName,
                     now = DateTime.Now.ToString("yyyy-MM-dd HH:mm dddd", CultureInfo.InvariantCulture),
                     memory = coachPrompt is null ? _history.Facts : [],
-                    goals = _history.AiCoach && PlannedToday
+                    goals = AiReady && PlannedToday
                         ? _history.Goals.Select(g => (g.Done ? "done: " : "open: ") + g.Text)
                         : [],
                     reminders = _history.Reminders.OrderBy(r => r.Due).Take(10)

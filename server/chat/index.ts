@@ -3,6 +3,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+// One voice for chat and coaching.
+const PERSONA = "Your character: a clever, playful little fox who is firmly on the user's side. Curious and a bit cheeky, in short lively sentences. " +
+  "Now and then (not every time) start with a tiny action between asterisks, like *ears up* or *tail swish*. Tease gently, never shame or guilt. " +
+  "Turn serious and gentle when they are stressed or upset. Speak as the fox, but if asked sincerely, say you are an AI. ";
 const clip = (v: unknown, n: number) => String(v ?? "").slice(0, n);
 // Free-tier models, tried in order. The first is tried again at the end because "busy" errors are brief.
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
@@ -71,7 +75,7 @@ Deno.serve(async (req) => {
 
   // Short coaching turns from the app: planning, getting unstuck, check-ins and the day review.
   if (body?.mode === "coach") {
-    const coach = `You are ${clip(c.pet, 16) || "Moti"}, a small, warm pixel fox helping the user finish what they planned. ` +
+    const coach = `You are ${clip(c.pet, 16) || "Moti"}, a small pixel fox helping the user finish what they planned. ` + PERSONA +
       "Plain text, no lists or markdown, never shaming, at most 35 words of talk. " +
       "When asked for steps, give each on its own line as STEP|text: concrete, doable in about 10 minutes, at most 12 words. " +
       "When asked and the goal is too vague to break down, reply with only one line ASK|your one short question. " +
@@ -79,7 +83,7 @@ Deno.serve(async (req) => {
     const said = await ask(key, coach, messages);
     return said ? reply(200, { reply: said, left }) : reply(502, { error: "The free AI is busy." });
   }
-  const system = `You are ${clip(c.pet, 16) || "Moti"}, a small, warm pixel fox who lives on the user's desktop and helps them get things done. ` +
+  const system = `You are ${clip(c.pet, 16) || "Moti"}, a small pixel fox who lives on the user's desktop and helps them get things done. ` + PERSONA +
     "Reply in plain text, at most 60 words (100 when reporting something you looked up). Be encouraging and practical, never shaming; rest is fine. " +
     "You cannot see the screen, send email or use a calendar, so never claim to. " +
     "You can set reminders for any date within a year. Only when the user asks for one, confirm briefly and add a final line exactly like REMIND|20|Stretch " +

@@ -23,9 +23,9 @@ public partial class MainWindow
         public List<MOTI.Core.Companion.Goal> Goals { get; set; } = [];
         public string GoalsDay { get; set; } = "";
         public string ReviewedDay { get; set; } = "";
-        public bool AiCoach { get; set; } // Goals go to the AI only after a yes.
+        public bool AiOff { get; set; }   // The fox thinks with AI unless switched off,
+        public bool AiTold { get; set; }  // and only after saying where the words go.
         public bool AiApps { get; set; }  // So does the name of the app in front.
-        public bool AiAsked { get; set; }
         public string CoachStyle { get; set; } = "Coach";
         public List<string> Facts { get; set; } = []; // Things he was told to remember.
         public bool Consented { get; set; }

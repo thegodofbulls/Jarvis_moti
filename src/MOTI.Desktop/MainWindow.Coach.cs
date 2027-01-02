@@ -20,8 +20,7 @@ public partial class MainWindow
 
     private void Plan_Click(object sender, RoutedEventArgs e)
     {
-        if (!_history.AiAsked && File.Exists(InviteFile)) OfferAi(StartPlan);
-        else StartPlan();
+        StartPlan();
         _cloud.Activate();
         _cloud.Input.Focus();
     }
@@ -30,23 +29,28 @@ public partial class MainWindow
     {
         // A new day keeps only what was not finished.
         if (!PlannedToday) _history.Goals.RemoveAll(g => g.Done);
+        WakeUp(AskName);
+    }
+
+    private void AskName()
+    {
         if (string.IsNullOrWhiteSpace(_history.UserName))
-            Talk("First, what should I call you?", name =>
+            Talk("*stretches* Hi there! What should I call you?", name =>
             {
                 _history.UserName = name.Length > 24 ? name[..24] : name;
                 SaveHistory();
-                StartPlan();
+                PlanGoals();
             }, ("Skip", () => PlanGoals()));
         else PlanGoals();
     }
 
     private void PlanGoals()
     {
-        if (_history.Goals.Count == 0) AskGoal("What's the one thing that matters most today?");
+        if (_history.Goals.Count == 0) AskGoal("*ears up* What are we hunting today? The one big thing.");
         else ShowPlan();
     }
 
-    private void AskGoal(string question) => Talk(question, AddGoal, ("Not today", () => EndTalk("Okay. Just say when.")));
+    private void AskGoal(string question) => Talk(question, AddGoal, ("Not today", () => EndTalk("Okay. I'll be here when you're ready.")));
 
     private void AddGoal(string text)
     {
@@ -55,7 +59,7 @@ public partial class MainWindow
         _history.GoalsDay = Today;
         SaveHistory();
         if (AiReady) _ = SuggestSteps(goal, "", AskMore);
-        else AskStepMyself(goal, "Nice. What's the first 10-minute step?", AskMore);
+        else AskStepMyself(goal, "Ooh, nice. What's the first 10-minute bite?", AskMore);
     }
 
     private void AskStepMyself(Goal goal, string question, Action next) =>
@@ -72,9 +76,9 @@ public partial class MainWindow
     {
         var first = _history.Goals.FirstOrDefault(g => !g.Done);
         if (first is null) return;
-        var start = ("Let's start", (Action)(() => { EndTalk(); StartGoal(first); }));
-        var later = ("Later", (Action)(() => EndTalk("I'll keep it ready.")));
-        if (_history.Goals.Count < 3) Talk("Anything else today? Type it, or we start.", AddGoal, start, later);
+        var start = ("Let's start", (Action)(() => { Begin(first); }));
+        var later = ("Later", (Action)(() => EndTalk("I'll keep it warm for you.")));
+        if (_history.Goals.Count < 3) Talk("Anything else to chase today? Tell me, or we start.", AddGoal, start, later);
         else Talk($"That's three. Start with '{first.Text}'?", null, start, later);
     }
 
@@ -96,8 +100,7 @@ public partial class MainWindow
     }
 
     private void AboutGoal(Goal goal) => Talk($"'{goal.Text}': what shall we do?", null,
-        ("Guide me", () => Guide(goal)),
-        ("Start", () => { EndTalk(); StartGoal(goal); }),
+        ("Start", () => Begin(goal)),
         ("It's done", () => { EndTalk(); Finish(goal); }),
         ("Remove it", () =>
         {
@@ -119,7 +122,7 @@ public partial class MainWindow
         _sessionName = goal.Text;
         _session = new FocusSession();
         _goalSession = true;
-        Say(goal.FirstStep.Length > 0 ? $"Let's go! First: {goal.FirstStep}" : $"Let's go: {goal.Text}. 30 minutes.");
+        Say(goal.FirstStep.Length > 0 ? $"*pounces* Let's go! First: {goal.FirstStep}" : $"*pounces* Let's go: {goal.Text}. 30 minutes.");
         PlaySound("happy");
     }
 
@@ -162,9 +165,9 @@ public partial class MainWindow
     }
 
     private void AskAbout(Goal goal, string question) => Ask(question,
-        ("On it", () => Say("Good. I'll stay quiet.")),
+        ("On it", () => Say("*nods* Quiet paws. Go.")),
         ("Stuck", () => Stuck(goal)),
-        ("Break", () => { _coach.Rest(TimeSpan.FromMinutes(10)); Say("Ten minutes. Stretch, drink water."); }),
+        ("Break", () => { _coach.Rest(TimeSpan.FromMinutes(10)); Say("*curls up* Ten minutes. Stretch, drink some water."); }),
         ("Done!", () => Finish(goal)));
 
     private void Stuck(Goal goal)
@@ -206,8 +209,8 @@ public partial class MainWindow
         PlaySound("excited");
         Act("cheer");
         var next = _history.Goals.FirstOrDefault(g => !g.Done);
-        if (next is null) Say("That's everything you planned. Well done!");
-        else Ask($"Done! Start '{next.Text}' next?", ("Start", () => StartGoal(next)), ("Later", () => { }));
+        if (next is null) Say("*happy tail* You caught everything you hunted. Well done!");
+        else Ask($"*happy tail* Caught it! '{next.Text}' next?", ("Start", () => StartGoal(next)), ("Later", () => { }));
     }
 
     private void Review_Click(object sender, RoutedEventArgs e) => Review();

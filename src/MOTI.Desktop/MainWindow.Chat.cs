@@ -62,7 +62,7 @@ public partial class MainWindow
         switch (nudge)
         {
             case Nudge.Kudos:
-                Say(Pick("Kudos! You're on fire.", "Look at you go. I'm proud!", "20 solid minutes. High paw!"));
+                Say(Pick("*happy tail* You're on fire!", "Look at you go. Proud fox here.", "20 solid minutes. High paw!"));
                 PlaySound("excited");
                 Act("cheer");
                 break;
@@ -75,17 +75,17 @@ public partial class MainWindow
             case Nudge.Snack:
                 PlaySound("happy");
                 Act("hop");
-                Ask("I'm peckish. Snack time?",
-                    ("Feed me", () => { Say("Yum! You grab some water too."); PlaySound("excited"); Act("cheer"); }),
+                Ask("*tummy rumbles* Snack time?",
+                    ("Feed me", () => { Say("*munch* Yum! You grab some water too."); PlaySound("excited"); Act("cheer"); }),
                     ("Later", () => { Say("Okay... I'll dream of berries."); Act("slump"); }));
                 break;
             case Nudge.Question:
                 PlaySound("click");
                 Act("tilt");
                 Ask(Pick("How's it going?", "How are you feeling?", "Still doing okay in there?"),
-                    ("Great", () => { Say("Yes! Keep that energy."); Act("cheer"); }),
-                    ("Okay", () => Say("Okay is fine. One step at a time.")),
-                    ("Tired", () => Say("Take five minutes. Rest counts too.")));
+                    ("Great", () => { Say("*tail swish* Keep that energy."); Act("cheer"); }),
+                    ("Okay", () => Say("Okay is fine. One paw in front of the other.")),
+                    ("Tired", () => Say("Curl up for five. Rest counts too.")));
                 break;
         }
     }
@@ -102,8 +102,8 @@ public partial class MainWindow
 
         PlaySound("excited");
         Act("cheer");
-        Ask($"Time for: {due.Text}. Done?",
-            ("Done", () => { _history.Reminders.Remove(due); SaveHistory(); Say("Yes! One less thing."); PlaySound("excited"); Act("cheer"); }),
+        Ask($"*ears up* Time for: {due.Text}. Done?",
+            ("Done", () => { _history.Reminders.Remove(due); SaveHistory(); Say("*pounce* One less thing!"); PlaySound("excited"); Act("cheer"); }),
             ("In 10 min", () => { due.Due = DateTime.Now.AddMinutes(10); SaveHistory(); }));
         _bubbleTimer.Stop(); // Stays until answered.
     }
