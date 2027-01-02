@@ -23,8 +23,21 @@ public partial class MainWindow
             SaveHistory();
             then();
         }
-        Talk("Shall the AI help you plan? What you type about your goals would go to Google, which may keep it.",
-            null, ("Yes, help me", () => Answer(true)), ("No, keep it on my PC", () => Answer(false)));
+        Talk("Want me to guide you? With AI I suggest steps and help when you're stuck, and your goals go to Google, which may keep them. Without it I only ask fixed questions.",
+            null, ("Yes, guide me", () => Answer(true)), ("No, just ask me", () => Answer(false)));
+    }
+
+    /// <summary>Help with a goal that is already on the list, then start it.</summary>
+    private void Guide(Goal goal)
+    {
+        void Begin()
+        {
+            EndTalk();
+            StartGoal(goal);
+        }
+        if (AiReady) _ = SuggestSteps(goal, "", Begin);
+        else if (File.Exists(InviteFile)) OfferAi(() => { if (AiReady) Guide(goal); else AskStepMyself(goal, "What's the first 10-minute step?", Begin); });
+        else AskStepMyself(goal, "What's the first 10-minute step? (For AI help, open Chat and enter your invite code.)", Begin);
     }
 
     private string App(ActivitySample sample) => _history.AiApps ? $" (app in front: {sample.ProcessName})" : "";
@@ -44,19 +57,19 @@ public partial class MainWindow
         return _turn;
     }
 
-    private async Task SuggestSteps(Goal goal, string detail)
+    private async Task SuggestSteps(Goal goal, string detail, Action next)
     {
-        var turn = Thinking("Skip", AskMore);
+        var turn = Thinking("Skip", next);
         var (ok, say, steps, question) = await Coaching(detail.Length == 0
             ? $"My goal today: \"{goal.Text}\". Give 3 first steps, or ask one question if it is too vague."
             : $"My goal today: \"{goal.Text}\". More detail: {detail}. Give 3 first steps. Do not ask anything.");
         if (turn != _turn) return;
 
         if (ok && question.Length > 0 && detail.Length == 0)
-            Talk(question, more => _ = SuggestSteps(goal, more), ("Skip", AskMore));
+            Talk(question, more => _ = SuggestSteps(goal, more, next), ("Skip", next));
         else if (ok && steps.Count > 0)
-            OfferSteps(goal, say.Length > 0 ? say : "Where shall we start? Tap one or type your own.", steps, AskMore);
-        else AskStepMyself(goal, (ok ? "" : say + " ") + "What's the first 10-minute step?");
+            OfferSteps(goal, say.Length > 0 ? say : "Where shall we start? Tap one or type your own.", steps, next);
+        else AskStepMyself(goal, (ok ? "" : say + " ") + "What's the first 10-minute step?", next);
     }
 
     private void OfferSteps(Goal goal, string words, List<string> steps, Action next)
@@ -130,8 +143,8 @@ public partial class MainWindow
             _history.GoalsDay = Today;
             SaveHistory();
             _cloud.Choices.Children.Clear();
-            if (AiReady) _ = SuggestSteps(goal, "");
-            else AskStepMyself(goal, "Added. What's the first 10-minute step?");
+            if (AiReady) _ = SuggestSteps(goal, "", AskMore);
+            else AskStepMyself(goal, "Added. What's the first 10-minute step?", AskMore);
         });
     }
 }

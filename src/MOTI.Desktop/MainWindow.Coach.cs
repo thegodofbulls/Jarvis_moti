@@ -54,19 +54,19 @@ public partial class MainWindow
         _history.Goals.Add(goal);
         _history.GoalsDay = Today;
         SaveHistory();
-        if (AiReady) _ = SuggestSteps(goal, "");
-        else AskStepMyself(goal, "Nice. What's the first 10-minute step?");
+        if (AiReady) _ = SuggestSteps(goal, "", AskMore);
+        else AskStepMyself(goal, "Nice. What's the first 10-minute step?", AskMore);
     }
 
-    private void AskStepMyself(Goal goal, string question) =>
+    private void AskStepMyself(Goal goal, string question, Action next) =>
         Talk(question,
             step =>
             {
                 goal.FirstStep = step.Length > 100 ? step[..100] : step;
                 SaveHistory();
-                AskMore();
+                next();
             },
-            ("Skip", AskMore));
+            ("Skip", next));
 
     private void AskMore()
     {
@@ -96,6 +96,7 @@ public partial class MainWindow
     }
 
     private void AboutGoal(Goal goal) => Talk($"'{goal.Text}': what shall we do?", null,
+        ("Guide me", () => Guide(goal)),
         ("Start", () => { EndTalk(); StartGoal(goal); }),
         ("It's done", () => { EndTalk(); Finish(goal); }),
         ("Remove it", () =>
