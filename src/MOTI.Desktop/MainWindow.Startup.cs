@@ -71,7 +71,8 @@ public partial class MainWindow
         Topmost = true;
         CloseCloud();
         BubbleButtons.Children.Clear();
-        BubbleText.Text = Greeting.For(DateTime.Now, _history.UserName);
+        BubbleText.Text = Performance.Read(Greeting.For(DateTime.Now, _history.UserName)).Words;
+        Act("wiggle");
         Bubble.IsOpen = true;
         _bubbleTimer.Stop();
         _bubbleTimer.Start();

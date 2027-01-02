@@ -25,6 +25,8 @@ public partial class MainWindow
         if (_updating) return;
         SnapBack();
         HideBubble();
+        var (move, words) = Performance.Read(question);
+        question = words;
         if (!_talking) _talk.Clear();
         _talking = true;
         _talk.Add((question, false));
@@ -44,6 +46,7 @@ public partial class MainWindow
         }
 
         _cloud.Show();
+        if (move.Length > 0) Act(move);
         Expand(false);
         PlaceCloud();
         _talkTimer.Stop();

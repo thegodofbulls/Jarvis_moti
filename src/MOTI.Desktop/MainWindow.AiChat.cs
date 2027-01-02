@@ -94,7 +94,7 @@ public partial class MainWindow
         else
         {
             foreach (var (role, content) in _expanded ? _chat : _chat.TakeLast(1).ToList()) AddLine(content, role == "user");
-            if (_notice.Length > 0) AddLine(_notice, false);
+            if (_notice.Length > 0) AddLine(Performance.Read(_notice).Words, false);
         }
         _cloud.Scroll.ScrollToEnd();
     }
@@ -162,10 +162,11 @@ public partial class MainWindow
             }
             if (_history.Facts.Count > 30) _history.Facts.RemoveRange(0, _history.Facts.Count - 30);
             if (reminders.Count > 0 || facts.Count > 0) SaveHistory();
-            _chat.Add(("assistant", words.Trim()));
+            var (move, spoken) = Performance.Read(words.Trim());
+            _chat.Add(("assistant", spoken));
             _notice = "";
             SaveChat();
-            Act("hop");
+            Act(move.Length > 0 ? move : "hop");
             OfferGoal(suggested);
         }
         else
@@ -194,7 +195,7 @@ public partial class MainWindow
                 {
                     pet = PetName,
                     now = DateTime.Now.ToString("yyyy-MM-dd HH:mm dddd", CultureInfo.InvariantCulture),
-                    memory = coachPrompt is null ? _history.Facts : [],
+                    memory = _history.Facts,
                     goals = AiReady && PlannedToday
                         ? _history.Goals.Select(g => (g.Done ? "done: " : "open: ") + g.Text)
                         : [],

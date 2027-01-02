@@ -54,12 +54,18 @@ public partial class MainWindow
 
     private void AddGoal(string text)
     {
+        if (AiReady) _ = Understand(text, "");
+        else AskStepMyself(KeepGoal(text), "Ooh, nice. What's the first 10-minute bite?", AskMore);
+    }
+
+    private Goal KeepGoal(string text)
+    {
         var goal = new Goal { Text = text.Length > 80 ? text[..80] : text };
+        if (_history.Goals.Count >= 3) _history.Goals.RemoveAt(2);
         _history.Goals.Add(goal);
         _history.GoalsDay = Today;
         SaveHistory();
-        if (AiReady) _ = SuggestSteps(goal, "", AskMore);
-        else AskStepMyself(goal, "Ooh, nice. What's the first 10-minute bite?", AskMore);
+        return goal;
     }
 
     private void AskStepMyself(Goal goal, string question, Action next) =>

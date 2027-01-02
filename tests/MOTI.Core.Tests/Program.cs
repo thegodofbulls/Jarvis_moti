@@ -152,5 +152,8 @@ Check("coach steps are read", ChatReply.Coaching("Here:\nSTEP|Open the file\nSTE
 Check("coach can ask back", ChatReply.Coaching("ASK|Which CV?").Question == "Which CV?");
 Check("a goal is only suggested", ChatReply.Goal("Sure.\nGOAL|Finish CV") is ("Sure.", "Finish CV"));
 
+Check("stage directions become moves", Performance.Read("*ears shoot up* A friend!") is ("hop", "A friend!"));
+Check("plain words are left alone", Performance.Read("2 * 3") is ("", "2 * 3"));
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

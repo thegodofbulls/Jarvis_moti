@@ -82,6 +82,9 @@ public partial class MainWindow
 
     private void Say(string text)
     {
+        var (move, words) = Performance.Read(text);
+        text = words;
+        if (move.Length > 0) Act(move);
         if (_updating) return;
         if (_away)
         {

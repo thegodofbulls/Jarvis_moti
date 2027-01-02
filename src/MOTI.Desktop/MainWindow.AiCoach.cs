@@ -66,6 +66,53 @@ public partial class MainWindow
         return _turn;
     }
 
+    /// <summary>Works out what was meant before anything is saved as a goal.</summary>
+    private async Task Understand(string typed, string detail)
+    {
+        void SaveAsTyped() => AskStepMyself(KeepGoal(typed), "Saved. What's the first 10-minute step?", AskMore);
+
+        var turn = Thinking("Just save it", SaveAsTyped);
+        var (ok, answer) = await SendChat(
+            $"You asked what I want to get done today. I answered: \"{typed}\"." +
+            (detail.Length > 0 ? $" When you asked for more, I said: \"{detail}\". Do not ask anything else." : "") +
+            " If that is something to do: first line GOAL| and a clean short title in your words, then one short reaction or question about it, then up to 3 STEP| lines." +
+            " If you cannot tell what I mean, reply with only ASK| and one short question." +
+            " If I am only chatting, just answer me, with no GOAL or STEP lines.");
+        if (turn != _turn) return;
+        if (!ok)
+        {
+            SaveAsTyped();
+            return;
+        }
+
+        var (rest, title) = ChatReply.Goal(answer);
+        var (words, _, facts) = ChatReply.Read(rest, DateTime.Now);
+        Remember(facts);
+        var (say, steps, question) = ChatReply.Coaching(words);
+
+        if (title.Length > 0)
+        {
+            var goal = KeepGoal(title);
+            if (steps.Count > 0) OfferSteps(goal, $"{say}\nSaved as \"{goal.Text}\". Tap a first step, or type yours.", steps, AskMore);
+            else AskStepMyself(goal, $"{say}\nSaved as \"{goal.Text}\". What's the first step?", AskMore);
+        }
+        else if (question.Length > 0 && detail.Length == 0)
+            Talk(question, more => _ = Understand(typed, more), ("Just save it", SaveAsTyped));
+        else if (say.Length > 0)
+            Talk(say, AddGoal, ("Not today", () => EndTalk()));
+        else SaveAsTyped();
+    }
+
+    private List<string> Remember(List<string> facts)
+    {
+        var fresh = facts.Where(f => !_history.Facts.Contains(f)).ToList();
+        if (fresh.Count == 0) return fresh;
+        _history.Facts.AddRange(fresh);
+        if (_history.Facts.Count > 30) _history.Facts.RemoveRange(0, _history.Facts.Count - 30);
+        SaveHistory();
+        return fresh;
+    }
+
     private async Task SuggestSteps(Goal goal, string detail, Action next)
     {
         var turn = Thinking("Skip", next);
