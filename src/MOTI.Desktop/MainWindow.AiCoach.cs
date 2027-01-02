@@ -88,7 +88,7 @@ public partial class MainWindow
         else Talk(say, more => _ = Unstick(goal, more), ("Got it", () => EndTalk("You've got this.")));
     }
 
-    private async Task Nudge(Goal goal, string prompt, string fallback)
+    private async Task CoachSays(Goal goal, string prompt, string fallback)
     {
         if (_nudging) return;
         _nudging = true;

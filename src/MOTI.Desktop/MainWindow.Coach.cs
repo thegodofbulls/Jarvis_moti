@@ -148,13 +148,13 @@ public partial class MainWindow
             case CoachNudge.Drift:
                 PlaySound("bored");
                 Act("tilt");
-                _ = Nudge(goal, $"The user has drifted to something distracting{App(sample)} instead of the goal \"{goal.Text}\". In one sentence, kindly ask what's up and mention the next step \"{goal.FirstStep}\" if there is one.",
+                _ = CoachSays(goal, $"The user has drifted to something distracting{App(sample)} instead of the goal \"{goal.Text}\". In one sentence, kindly ask what's up and mention the next step \"{goal.FirstStep}\" if there is one.",
                     $"You're on {sample.ProcessName} and '{goal.Text}' isn't done. What's up?");
                 break;
             case CoachNudge.CheckIn:
                 PlaySound("click");
                 Act("hop");
-                _ = Nudge(goal, $"Check in, in one short question, on how the goal \"{goal.Text}\" is going{App(sample)}.",
+                _ = CoachSays(goal, $"Check in, in one short question, on how the goal \"{goal.Text}\" is going{App(sample)}.",
                     $"Still on '{goal.Text}'? How's it going?");
                 break;
         }
