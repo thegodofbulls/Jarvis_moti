@@ -86,6 +86,8 @@ public partial class MainWindow
         var sounds = Add(new CheckBox { Content = "Sounds", IsChecked = !_history.Muted });
         Add(new TextBlock { Text = "How pushy about your goals" });
         var pushy = Add(new ComboBox { ItemsSource = new[] { "Gentle", "Coach", "Strict" }, SelectedItem = Style.ToString() });
+        var aiCoach = Add(new CheckBox { Content = "Let AI help me plan (goals go to Google)", IsChecked = _history.AiCoach });
+        var aiApps = Add(new CheckBox { Content = "Let the AI see app names too", IsChecked = _history.AiApps });
         var wander = Add(new CheckBox { Content = "Let him wander off now and then", IsChecked = !_history.StayPut });
         Button("Save", (_, _) =>
         {
@@ -94,6 +96,9 @@ public partial class MainWindow
             _history.Coat = (string)coat.SelectedItem;
             _history.Muted = sounds.IsChecked != true;
             _history.StayPut = wander.IsChecked != true;
+            _history.AiCoach = aiCoach.IsChecked == true;
+            _history.AiApps = aiApps.IsChecked == true;
+            _history.AiAsked = true;
             _history.CoachStyle = (string)pushy.SelectedItem;
             StartsWithWindows = startup.IsChecked == true;
             SaveHistory();

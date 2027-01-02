@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -19,7 +20,8 @@ public partial class MainWindow
 
     private void Plan_Click(object sender, RoutedEventArgs e)
     {
-        StartPlan();
+        if (!_history.AiAsked && File.Exists(InviteFile)) OfferAi(StartPlan);
+        else StartPlan();
         _cloud.Activate();
         _cloud.Input.Focus();
     }
@@ -52,7 +54,12 @@ public partial class MainWindow
         _history.Goals.Add(goal);
         _history.GoalsDay = Today;
         SaveHistory();
-        Talk("Nice. What's the first 10-minute step?",
+        if (AiReady) _ = SuggestSteps(goal, "");
+        else AskStepMyself(goal, "Nice. What's the first 10-minute step?");
+    }
+
+    private void AskStepMyself(Goal goal, string question) =>
+        Talk(question,
             step =>
             {
                 goal.FirstStep = step.Length > 100 ? step[..100] : step;
@@ -60,7 +67,6 @@ public partial class MainWindow
                 AskMore();
             },
             ("Skip", AskMore));
-    }
 
     private void AskMore()
     {
@@ -142,12 +148,14 @@ public partial class MainWindow
             case CoachNudge.Drift:
                 PlaySound("bored");
                 Act("tilt");
-                AskAbout(goal, $"You're on {sample.ProcessName} and '{goal.Text}' isn't done. What's up?");
+                _ = Nudge(goal, $"The user has drifted to something distracting{App(sample)} instead of the goal \"{goal.Text}\". In one sentence, kindly ask what's up and mention the next step \"{goal.FirstStep}\" if there is one.",
+                    $"You're on {sample.ProcessName} and '{goal.Text}' isn't done. What's up?");
                 break;
             case CoachNudge.CheckIn:
                 PlaySound("click");
                 Act("hop");
-                AskAbout(goal, $"Still on '{goal.Text}'? How's it going?");
+                _ = Nudge(goal, $"Check in, in one short question, on how the goal \"{goal.Text}\" is going{App(sample)}.",
+                    $"Still on '{goal.Text}'? How's it going?");
                 break;
         }
     }
@@ -158,7 +166,22 @@ public partial class MainWindow
         ("Break", () => { _coach.Rest(TimeSpan.FromMinutes(10)); Say("Ten minutes. Stretch, drink water."); }),
         ("Done!", () => Finish(goal)));
 
-    private void Stuck(Goal goal) => Ask("What's in the way?",
+    private void Stuck(Goal goal)
+    {
+        if (!AiReady)
+        {
+            StuckScript(goal);
+            return;
+        }
+        Talk($"What's making '{goal.Text}' hard? Tell me, or tap one.", why => _ = Unstick(goal, why),
+            ("Too big", () => _ = Unstick(goal, "it feels too big")),
+            ("Don't know how", () => _ = Unstick(goal, "I don't know how to do it")),
+            ("No energy", () => _ = Unstick(goal, "I have no energy")));
+        _cloud.Activate();
+        _cloud.Input.Focus();
+    }
+
+    private void StuckScript(Goal goal) => Ask("What's in the way?",
         ("Too big", () => Say("Pick the smallest piece you can do in 10 minutes. Only that one.")),
         ("Don't know how", () => AskAi($"I'm stuck on \"{goal.Text}\". I don't know how to do it. Give me the first small step.")),
         ("No energy", () => Say("Do just 5 minutes, then decide. Water first.")),
@@ -200,5 +223,6 @@ public partial class MainWindow
             $"{goals}\n\nProductive time: {productive:0} min\n\nWhere your time went:\n{string.Join("\n", apps)}\n\n" +
             "Anything unfinished will be waiting in tomorrow's plan.",
             null, ("Thanks", () => EndTalk("See you. Rest well.")));
+        if (AiReady) _ = Reflect(goals, productive, _history.AiApps ? string.Join(", ", apps) : "");
     }
 }

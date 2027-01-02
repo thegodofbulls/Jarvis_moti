@@ -135,6 +135,7 @@ public partial class MainWindow
         }
 
         _sending = true;
+        _cloud.Choices.Children.Clear();
         _cloud.SendButton.IsEnabled = false;
         _chat.Add(("user", text));
         _notice = "...";
@@ -142,7 +143,8 @@ public partial class MainWindow
         var (ok, answer) = await SendChat();
         if (ok)
         {
-            var (words, reminders, facts) = ChatReply.Read(answer, DateTime.Now);
+            var (unplanned, suggested) = ChatReply.Goal(answer);
+            var (words, reminders, facts) = ChatReply.Read(unplanned, DateTime.Now);
             foreach (var reminder in reminders)
             {
                 _history.Reminders.Add(reminder);
@@ -159,6 +161,7 @@ public partial class MainWindow
             _notice = "";
             SaveChat();
             Act("hop");
+            OfferGoal(suggested);
         }
         else
         {
@@ -171,7 +174,7 @@ public partial class MainWindow
         ShowChat();
     }
 
-    private async Task<(bool Ok, string Text)> SendChat()
+    private async Task<(bool Ok, string Text)> SendChat(string? coachPrompt = null)
     {
         try
         {
@@ -179,12 +182,17 @@ public partial class MainWindow
                 File.ReadAllBytes(InviteFile), null, DataProtectionScope.CurrentUser));
             var body = JsonSerializer.Serialize(new
             {
-                messages = _chat.TakeLast(15).Select(m => new { role = m.Role, content = m.Content }),
+                mode = coachPrompt is null ? "chat" : "coach",
+                messages = (coachPrompt is null ? _chat.TakeLast(15) : [("user", coachPrompt)])
+                    .Select(m => new { role = m.Item1, content = m.Item2 }),
                 context = new
                 {
                     pet = PetName,
                     now = DateTime.Now.ToString("yyyy-MM-dd HH:mm dddd", CultureInfo.InvariantCulture),
-                    memory = _history.Facts,
+                    memory = coachPrompt is null ? _history.Facts : [],
+                    goals = _history.AiCoach && PlannedToday
+                        ? _history.Goals.Select(g => (g.Done ? "done: " : "open: ") + g.Text)
+                        : [],
                     reminders = _history.Reminders.OrderBy(r => r.Due).Take(10)
                         .Select(r => $"{r.Due.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} {r.Text}"),
                     user = _history.UserName,

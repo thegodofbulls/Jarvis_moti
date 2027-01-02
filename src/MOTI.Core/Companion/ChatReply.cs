@@ -7,6 +7,35 @@ public static class ChatReply
 
     private const string Keep = "REMEMBER|";
 
+    /// <summary>A coaching answer: what to say, steps to offer, or one question back.</summary>
+    public static (string Say, List<string> Steps, string Question) Coaching(string reply)
+    {
+        var say = new List<string>();
+        var steps = new List<string>();
+        var question = "";
+        foreach (var line in reply.Split('\n').Select(l => l.Trim()))
+        {
+            if (line.StartsWith("STEP|", StringComparison.Ordinal))
+            {
+                if (steps.Count < 3 && line[5..].Trim() is { Length: > 0 } step)
+                    steps.Add(step.Length > 100 ? step[..100] : step);
+            }
+            else if (line.StartsWith("ASK|", StringComparison.Ordinal)) question = line[4..].Trim();
+            else if (line.Length > 0) say.Add(line);
+        }
+        var words = string.Join(" ", say);
+        return (words.Length > 300 ? words[..300] : words, steps, question);
+    }
+
+    /// <summary>Takes out a suggested goal ("GOAL|Finish my CV"), which the app only offers to add.</summary>
+    public static (string Text, string Goal) Goal(string reply)
+    {
+        var lines = reply.Split('\n');
+        var goal = lines.Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("GOAL|", StringComparison.Ordinal))?[5..].Trim() ?? "";
+        var rest = lines.Where(l => !l.Trim().StartsWith("GOAL|", StringComparison.Ordinal));
+        return (string.Join("\n", rest).Trim(), goal.Length > 80 ? goal[..80] : goal);
+    }
+
     public static (string Text, List<Reminder> Reminders, List<string> Facts) Read(string reply, DateTime now)
     {
         var words = new List<string>();

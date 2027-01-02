@@ -148,5 +148,9 @@ Check("check-in while working", coach.Update(CoachStyle.Coach, ActivityCategory.
 coach.Rest(min * 10);
 Check("quiet during a break", coach.Update(CoachStyle.Strict, ActivityCategory.Distracting, TimeSpan.Zero, min * 5, true) == CoachNudge.None);
 
+Check("coach steps are read", ChatReply.Coaching("Here:\nSTEP|Open the file\nSTEP|List jobs") is { Say: "Here:", Steps.Count: 2, Question: "" });
+Check("coach can ask back", ChatReply.Coaching("ASK|Which CV?").Question == "Which CV?");
+Check("a goal is only suggested", ChatReply.Goal("Sure.\nGOAL|Finish CV") is ("Sure.", "Finish CV"));
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;

@@ -13,6 +13,7 @@ public partial class MainWindow
     private readonly List<(string Text, bool Mine)> _talk = [];
     private readonly DispatcherTimer _talkTimer = new() { Interval = TimeSpan.FromMinutes(2) };
     private bool _talking;
+    private int _turn; // Changes with every question, so a late AI answer is dropped.
     private Action<string>? _answer; // What to do with typed words, if typing is expected.
 
     /// <summary>The task whose reminder comes next, if any.</summary>
@@ -28,23 +29,18 @@ public partial class MainWindow
         _talking = true;
         _talk.Add((question, false));
         _answer = onText;
+        _turn++;
 
         _cloud.Choices.Children.Clear();
         foreach (var (label, action) in choices)
         {
-            var button = new Button
-            {
-                Content = label, Background = Shade(255, 224, 178),
-                Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(10, 4, 10, 4),
-            };
-            button.Click += (_, _) =>
+            AddChoice(label, () =>
             {
                 _talk.Add((label, true));
                 _answer = null;
                 _cloud.Choices.Children.Clear();
                 action();
-            };
-            _cloud.Choices.Children.Add(button);
+            });
         }
 
         _cloud.Show();
@@ -52,6 +48,17 @@ public partial class MainWindow
         PlaceCloud();
         _talkTimer.Stop();
         _talkTimer.Start();
+    }
+
+    private void AddChoice(string label, Action action)
+    {
+        var button = new Button
+        {
+            Content = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap }, Background = Shade(255, 224, 178),
+            Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(10, 4, 10, 4),
+        };
+        button.Click += (_, _) => action();
+        _cloud.Choices.Children.Add(button);
     }
 
     /// <summary>Ends the conversation, with an optional last word in a speech bubble.</summary>
@@ -65,6 +72,7 @@ public partial class MainWindow
     {
         _talking = false;
         _answer = null;
+        _turn++;
         _talkTimer.Stop();
         _cloud.Choices.Children.Clear();
         _cloud.Input.Text = "";
